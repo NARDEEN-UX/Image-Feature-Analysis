@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1500" viewBox="0 0 1000 1500" role="img" aria-label="Placeholder for the mobile screenshot">
+  <rect width="1000" height="1500" fill="#faf8f3" />
+  <rect x="28" y="28" width="944" height="1444" fill="#fffdf9" stroke="#d8d0c0" stroke-width="2" />
+  <text x="60" y="110" font-family="Georgia, serif" font-size="20" letter-spacing="5" fill="#7b2d26">FIGURE 6</text>
+  <text x="60" y="180" font-family="Georgia, serif" font-size="50" fill="#1e1c18">Mobile layout</text>
+  <text x="60" y="230" font-family="Inter, Arial, sans-serif" font-size="22" fill="#5a554b">Replace this placeholder with a real screenshot.</text>
+  <rect x="60" y="280" width="880" height="560" fill="#f3eee4" stroke="#b9ae9a" stroke-width="2" stroke-dasharray="12 10" />
+  <rect x="60" y="870" width="880" height="440" fill="#f3eee4" stroke="#b9ae9a" stroke-width="2" stroke-dasharray="12 10" />
+  <text x="500" y="570" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="26" fill="#6f675b">Input and parameters</text>
+  <text x="500" y="1100" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="26" fill="#6f675b">Results</text>
+  <line x1="60" y1="1360" x2="940" y2="1360" stroke="#d8d0c0" stroke-width="2" />
+  <text x="60" y="1410" font-family="Georgia, serif" font-style="italic" font-size="22" fill="#5a554b">Figure 6 — Single-column mobile layout.</text>
+</svg>

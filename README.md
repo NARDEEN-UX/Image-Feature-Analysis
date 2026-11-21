@@ -1,31 +1,219 @@
+<div align="center">
+
 # Image Feature Analysis
-Built from scratch with NumPy, compared live against OpenCV.
 
-Image Feature Analysis is an interactive React + FastAPI website based on the `notebooks/Harris_and_lambda.ipynb` Harris vs. Shi-Tomasi comparison. Upload an image once, adjust parameters live, and compare four corner detectors with red canvas overlays and timing data.
+### Harris, Shi-Tomasi & SIFT
 
-## Structure
+*An interactive comparison of four corner detectors and a from-scratch SIFT matcher, implemented in NumPy and benchmarked against OpenCV.*
 
-```text
-backend/
-  app/
-    main.py             FastAPI app and routes
-    detectors.py        notebook detector logic
-    schemas.py          validated API models
-    image_store.py      persistent images and LRU caches
-  storage/images/       runtime PNG and metadata storage (git-ignored)
-frontend/
-  src/                  React components, hooks, API client, CSS, strings
-notebooks/              source-of-truth notebook
+<br>
+
+![Python](https://img.shields.io/badge/Python-3.10%2B-1e1c18?style=flat-square&logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.115-7b2d26?style=flat-square&logo=fastapi&logoColor=white)
+![React](https://img.shields.io/badge/React-19-2f5d62?style=flat-square&logo=react&logoColor=white)
+![NumPy](https://img.shields.io/badge/NumPy-2.x-4b5e8c?style=flat-square&logo=numpy&logoColor=white)
+![OpenCV](https://img.shields.io/badge/OpenCV-4.11-b23a2e?style=flat-square&logo=opencv&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-6-7b2d26?style=flat-square&logo=vite&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-1e1c18?style=flat-square)
+
+<br>
+
+![Hero placeholder](docs/screenshots/01-hero.svg)
+
+*Figure 1 — Editorial masthead and primary actions. Placeholder until a real screenshot is captured.*
+
+</div>
+
+---
+
+> **Abstract.** Image Feature Analysis turns two computer-vision notebooks into one interactive web application. Upload an image, move six parameters, and watch four corner implementations respond: Harris and Shi-Tomasi written from scratch in NumPy, and their OpenCV counterparts. Then choose two views and run a from-scratch SIFT pipeline — Gaussian scale space, difference-of-Gaussians extrema, orientation assignment, 128-D descriptors, Lowe's ratio test, and RANSAC. The app compares corner counts, execution time, agreement, and unique detections, and it renders keypoints, matches, overlays, and diffs as editorial figures. The numbers are honest, the scratch code is deliberately transparent, and the comparison is built to be fair.
+
+---
+
+## Table of contents
+
+- [Overview](#overview)
+- [Features](#features)
+- [Screenshots](#screenshots)
+- [How it works](#how-it-works)
+- [Tech stack](#tech-stack)
+- [Project structure](#project-structure)
+- [Quick start](#quick-start)
+- [Usage](#usage)
+- [API reference](#api-reference)
+- [Parameters](#parameters)
+- [Performance and caching](#performance-and-caching)
+- [Troubleshooting](#troubleshooting)
+- [Team](#team)
+- [Acknowledgements](#acknowledgements)
+- [License](#license)
+
+---
+
+## Overview
+
+Corner detectors are the first step in many vision pipelines — stitching, tracking, reconstruction, and recognition all begin by finding repeatable points. Two classic responses dominate teaching and practice:
+
+- **Harris** combines the two eigenvalues of the structure tensor into `R = det(M) − k·trace(M)²`.
+- **Shi-Tomasi** keeps the smaller eigenvalue, `λ_min`, directly.
+
+This project implements both from scratch using only NumPy and `math` — true 2-D convolution, Pascal-derived Sobel kernels, Gaussian weighting, non-maximum suppression, and the Shi-Tomasi square root. It then compares them against `cv2.cornerHarris` and `cv2.goodFeaturesToTrack` on the same image, with the same threshold, NMS window, and corner limit wherever possible.
+
+The result is a tool that answers a concrete question: *what do the four implementations agree on, where do they differ, and how much of the difference is speed?* The second study extends the same interface to SIFT: a scale-invariant detector and descriptor built from scratch, matched with a ratio test, and verified with RANSAC on a pair of images.
+
+---
+
+## Features
+
+- **Four detectors, one image.** Scratch Harris, OpenCV Harris, scratch Shi-Tomasi, and OpenCV goodFeaturesToTrack.
+- **SIFT across two views.** Scale-space keypoints, orientation histograms, 128-D descriptors, SSD/NCC matching, Lowe's ratio test, and homography or fundamental RANSAC.
+- **Live parameter tuning.** Six corner controls and thirteen SIFT controls, with presets, number inputs, and per-parameter reset.
+- **Three comparison views.** Side-by-side grid, all-method overlay with a colour legend, and a scratch-vs-OpenCV diff.
+- **Quantitative summary.** Corner counts, call time, NMS time, total time, speed-up, and overlap with the scratch reference.
+- **Figure-style charts.** Log or linear scale, gridlines, and an accessible table fallback.
+- **Persistent workspace.** Images are stored on the server; the selected image and per-image parameters survive a refresh.
+- **Editorial interface.** Paper, ink, hairline rules, serif headings, and tabular data — no dashboard chrome.
+- **Accessible by default.** Keyboard flow, focus trap in the zoom modal, `aria-live` notifications, and reduced-motion support.
+
+---
+
+## Screenshots
+
+> The images below are styled placeholders. Replace them with real captures from the app once it is running; see [`docs/screenshots/README.md`](docs/screenshots/README.md).
+
+<p align="center"><img src="docs/screenshots/02-upload.svg" alt="Upload and parameter rail placeholder" width="82%"></p>
+<p align="center"><em>Figure 2 — Upload dropzone and parameter rail.</em></p>
+
+<p align="center"><img src="docs/screenshots/03-parameters.svg" alt="Parameter presets and controls placeholder" width="82%"></p>
+<p align="center"><em>Figure 3 — Presets, grouped controls, and the live-update switch.</em></p>
+
+<p align="center"><img src="docs/screenshots/04-results.svg" alt="Four result figures placeholder" width="82%"></p>
+<p align="center"><em>Figure 4 — Four captioned result figures.</em></p>
+
+<p align="center"><img src="docs/screenshots/05-overlay.svg" alt="Overlay and diff comparison placeholder" width="82%"></p>
+<p align="center"><em>Figure 5 — Overlay with method toggles and diff view.</em></p>
+
+<p align="center"><img src="docs/screenshots/06-mobile.svg" alt="Mobile layout placeholder" width="52%"></p>
+<p align="center"><em>Figure 6 — Mobile layout, single column.</em></p>
+
+<p align="center"><img src="docs/screenshots/07-sift.svg" alt="SIFT keypoint and match view placeholder" width="82%"></p>
+<p align="center"><em>Figure 7 — SIFT image pair, keypoint figures, and ratio-test matches with RANSAC inliers.</em></p>
+
+---
+
+## How it works
+
+### Pipeline
+
+![Processing pipeline](docs/architecture.svg)
+
+1. **Upload.** The image is decoded with OpenCV, resized so the longest side is at most 600 px, and converted to grayscale.
+2. **Persist.** The processed grayscale PNG and metadata are written atomically to `backend/storage/images/`. Uploads are deduplicated by SHA-256.
+3. **Detect.** `POST /api/detect` builds (or reuses) the structure tensor, evaluates both responses, applies NMS, and returns corners plus timings.
+4. **Render.** React draws each result as a captioned figure and builds the summary, overlay, diff, and chart.
+
+### Responses
+
+**Harris**
+
+```
+R = det(M) − k · trace(M)²
 ```
 
-## Prerequisites
+**Shi-Tomasi**
+
+```
+λ_min = ½ ( (Sxx + Syy) − √((Sxx − Syy)² + 4Sxy²) )
+```
+
+`M = [[Sxx, Sxy], [Sxy, Syy]]` is the Gaussian-weighted structure tensor built from custom Sobel gradients.
+
+### A fair comparison
+
+- The scratch Harris and OpenCV `cornerHarris` maps share the same threshold, NMS window, and maximum corner count.
+- `cv2.goodFeaturesToTrack` maps `qualityLevel` to the threshold and `minDistance` to the NMS window. Its Sobel kernel is fixed at 3×3 internally, so the Sobel slider affects only the other three methods.
+- Scratch timings include the structure tensor, even when the tensor is reused from cache, so the reported comparison is not flattered by a warm cache.
+
+### SIFT pipeline
+
+SIFT is implemented from scratch in `backend/app/sift.py`; OpenCV is used only for image I/O, resizing, and RANSAC.
+
+1. **Gaussian scale space.** Build `S + 3` blurred levels per octave. The first level is blurred to `initial_sigma`, and each subsequent level uses `k = 2^(1/S)`.
+2. **Difference of Gaussians.** Subtract adjacent levels. A pixel becomes an extremum candidate only when it is a strict maximum or minimum in its 3×3×3 neighbourhood.
+3. **Localisation.** Fit a 3-D quadratic to refine position and scale. Reject low-contrast candidates with the contrast threshold and edge-like candidates with the Hessian trace/determinant test.
+4. **Orientation.** Build a 36-bin gradient histogram over a `1.5σ` window. Peaks above 80% of the maximum create additional orientation copies.
+5. **Descriptor.** Sample a rotated 4×4 grid of 8-bin gradient histograms, weight with a Gaussian, L2-normalise, clip at 0.2, and normalise again for a 128-D vector.
+6. **Matching.** SSD or NCC finds the nearest and second-nearest descriptors. Lowe's ratio test keeps a candidate only when `d1 / d2 < ratio_threshold`.
+7. **Geometric verification.** Homography or fundamental RANSAC removes inconsistent pairs. A model is accepted only when it has at least `min_inliers` inliers.
+
+```
+D(x, y, σ) = L(x, y, kσ) − L(x, y, σ)
+d1 / d2 < ratio threshold
+```
+
+Detection is cached per image and detection settings, so changing only the matcher, ratio, or RANSAC controls does not repeat the scale-space work.
+
+---
+
+## Tech stack
+
+| Layer | Choice | Why |
+|---|---|---|
+| Frontend | React 19 + Vite 6 | Fast iteration, component model, no UI-framework overhead |
+| Styling | Plain CSS with design tokens | Editorial look without a utility framework or extra dependencies |
+| Data | Custom hooks + `fetch` | Small surface, no state library needed |
+| Backend | FastAPI 0.115 | Threadpool offload, automatic validation, OpenAPI docs |
+| Vision | NumPy 2 + OpenCV 4.11 | Transparent scratch implementations and optimized baselines |
+| Persistence | Filesystem + JSON metadata | Simple, inspectable, no database required |
+
+---
+
+## Project structure
+
+```text
+Image-Feature-Analysis/
+├── backend/
+│   ├── app/
+│   │   ├── main.py             FastAPI routes, lifespan, CORS, gzip
+│   │   ├── detectors.py        Scratch Harris/Shi-Tomasi and comparison
+│   │   ├── sift.py             Scale space, descriptors, matching, RANSAC
+│   │   ├── schemas.py          Pydantic request/response models
+│   │   └── image_store.py      Storage, dedupe, atomic writes, LRU caches
+│   ├── requirements.txt
+│   └── storage/images/         Runtime PNG + metadata (git-ignored)
+├── frontend/
+│   ├── index.html              Fonts, meta, favicon
+│   └── src/
+│       ├── App.jsx             Application composition and state
+│       ├── api.js              API client
+│       ├── styles.css          Editorial design system
+│       ├── constants/strings.js
+│       ├── hooks/              Persistence, corner detection, SIFT, toasts
+│       ├── utils/              Corner matching and formatting
+│       └── components/         Masthead, panels, figures, SIFT canvases, states
+├── notebooks/
+│   ├── Harris_and_lambda.ipynb Source-of-truth corner notebook
+│   └── Scale_Invariant_Feature_Transform(SIFT).ipynb
+├── images/                     Sample input images
+├── docs/
+│   ├── architecture.svg        Pipeline diagram
+│   └── screenshots/            Placeholder figures
+└── README.md
+```
+
+---
+
+## Quick start
+
+### Prerequisites
 
 - Python 3.10+
 - Node 18+
+- A modern browser
 
-## Run locally
+### 1. Backend
 
-Backend (from the project root):
+From the project root:
 
 ```bash
 cd backend
@@ -35,38 +223,275 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
 ```
 
-Frontend (new terminal):
+The API is then available at <http://localhost:8000> with interactive docs at <http://localhost:8000/docs>.
+
+### 2. Frontend
+
+In a second terminal:
 
 ```bash
 cd frontend
 npm install
 npm run dev
-# open http://localhost:5173
 ```
 
-Vite proxies `/api` to `http://localhost:8000`; FastAPI also allows the Vite development origins through CORS. API documentation is available at http://localhost:8000/docs.
+Open <http://localhost:5173>. Vite proxies `/api` to `http://localhost:8000`.
 
-## API
+### 3. Try it
 
-- `GET /api/health`
-- `POST /api/upload` — process and persist a multipart image upload
-- `GET /api/images` — list the 20 most recent images with thumbnails
-- `GET /api/images/{image_id}` — restore an image and its processed PNG
-- `DELETE /api/images/{image_id}`
-- `POST /api/detect` — run the four methods with `{image_id, block_size, sobel_size, k, threshold, nms_size, max_corners}`
+Click **Try a sample** to generate a small test image with clear corners, or upload your own PNG/JPG/WebP (10 MB or smaller). Corner detection starts automatically. For SIFT, upload a second view (or use two saved images) and choose the pair in **Image pair**.
 
-## Storage, persistence, and caching
+---
 
-Uploads are decoded with OpenCV, converted to grayscale, reduced so the longest side is at most 600 px, and written as `backend/storage/images/<image_id>.png` with a metadata JSON file. Uploads are deduplicated by SHA-256. Atomic writes and a process lock protect concurrent uploads. Startup and post-upload cleanup remove images older than seven days and keep at most 20 recent images.
+## Usage
 
-The frontend stores the selected image ID and parameters in localStorage. On refresh it restores the image and starts detection automatically. If the stored image is missing it asks for a new upload; if the backend is offline it preserves the saved ID and shows Retry. Deleting `backend/storage` clears server-side images.
+### 1 — Upload
 
-The backend keeps bounded LRU caches for decoded images and structure tensors. The tensor cache is keyed by image ID, block size, and Sobel size, so changing only `k`, threshold, NMS size, or max corners does not repeat convolution. Reported scratch timings include the original tensor computation time even when the tensor is reused.
+Drag an image onto the dropzone, click to browse, or paste from the clipboard. The processed grayscale image is saved on the server and appears in **Recent images**.
+
+### 2 — Tune
+
+Use the sliders or number inputs. Presets give you a starting point:
+
+| Preset | Intent |
+|---|---|
+| **Default** | Balanced, matches the notebook defaults |
+| **Sensitive** | Low threshold, small windows, more corners |
+| **Strict** | Large windows, high threshold, few strong corners |
+| **Fast** | Small corner cap for quick iteration |
+
+Turn **Live update** off if you want to change several controls before running. The app will show a pending marker and wait for **Run detection**.
+
+### 3 — Compare
+
+- **Grid** — four captioned figures, each with its corner count and timing.
+- **Overlay** — all methods on one image. Toggle methods, adjust dot opacity, and read the legend.
+- **Diff** — for each family, separate shared corners from points found only by the scratch implementation or only by OpenCV (4 px matching radius).
+- **Summary** — a table of counts, call time, NMS time, total time, speed-up, and overlap with the scratch reference.
+- **Chart** — execution time in milliseconds, log or linear scale.
+
+Use the zoom button on a card for a larger view, or export the current results as JSON.
+
+### 4 — Match with SIFT
+
+The **SIFT & feature matching** section takes a pair of images:
+
+- **Image A / Image B** — select two saved images, upload either slot, or reuse the current corner image.
+- **Keypoints** — inspect the detected scale-space keypoints, their size, and orientation.
+- **Matches** — see ratio-test candidates and RANSAC inliers; outliers can be hidden.
+- **Summary** — keypoint counts, candidate count, inlier count and ratio, plus detection, matching, and RANSAC timings.
+- **Export matches** — download the full response as JSON.
+
+Presets: **Default**, **Balanced**, **Fast** (fewer octaves and scales), and **Detailed** (denser scale space). The Fast preset is the best starting point on a laptop.
+
+---
+
+## API reference
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/api/health` | Service status |
+| `POST` | `/api/upload` | Upload and process one image (multipart) |
+| `GET` | `/api/images` | Twenty most recent images with thumbnails |
+| `GET` | `/api/images/{image_id}` | Restore one image and its processed PNG |
+| `DELETE` | `/api/images/{image_id}` | Remove one image |
+| `POST` | `/api/detect` | Run the four corner methods for a stored image |
+| `POST` | `/api/sift/match` | Detect SIFT keypoints in two images and match them |
+
+### `POST /api/detect`
+
+Request body:
+
+```json
+{
+  "image_id": "0123456789ab",
+  "block_size": 3,
+  "sobel_size": 3,
+  "k": 0.04,
+  "threshold": 0.01,
+  "nms_size": 5,
+  "max_corners": 500
+}
+```
+
+Response:
+
+```json
+{
+  "results": {
+    "scratch_harris": { "corners": [[x, y]], "time_ms": 0.0 },
+    "opencv_harris": { "corners": [[x, y]], "time_ms": 0.0, "nms_time_ms": 0.0, "total_time_ms": 0.0 },
+    "scratch_shi_tomasi": { "corners": [[x, y]], "time_ms": 0.0 },
+    "opencv_good_features": { "corners": [[x, y]], "time_ms": 0.0 }
+  },
+  "speedups": { "harris": 1.0, "shi_tomasi": 1.0 },
+  "cached": false,
+  "structure_tensor_time_ms": 0.0
+}
+```
+
+Constraints are enforced by Pydantic: `block_size` 3–15 odd, `sobel_size` 3–7 odd, `k` 0.01–0.20, `threshold` 0.001–0.5, `nms_size` 3–21 odd, `max_corners` 0–2000.
+
+### `POST /api/sift/match`
+
+Request body:
+
+```json
+{
+  "image_id_a": "0123456789ab",
+  "image_id_b": "abcdef012345",
+  "kernel_size": 7,
+  "s": 3,
+  "initial_sigma": 1.6,
+  "num_octaves": 3,
+  "contrast_threshold": 0.03,
+  "edge_threshold": 10.0,
+  "upsample_2x": false,
+  "max_keypoints": 200,
+  "ratio_threshold": 0.8,
+  "matcher": "ssd",
+  "ransac_method": "fundamental",
+  "ransac_threshold": 4.0,
+  "min_inliers": 8
+}
+```
+
+Response (abridged):
+
+```json
+{
+  "image_a": {
+    "image_id": "0123456789ab",
+    "filename": "view-a.png",
+    "width": 600,
+    "height": 400,
+    "keypoints": [{ "x": 0.0, "y": 0.0, "scale": 2.0, "orientation": 0.0, "response": 0.0, "octave": 0, "level": 0 }],
+    "keypoint_count": 200,
+    "time_ms": 0.0,
+    "cached": false
+  },
+  "image_b": { "keypoint_count": 180, "time_ms": 0.0, "cached": false },
+  "matcher": "ssd",
+  "ransac_method": "fundamental",
+  "candidate_count": 42,
+  "inlier_count": 31,
+  "inlier_ratio": 0.738,
+  "matches": [{ "index_a": 0, "index_b": 0, "x1": 0.0, "y1": 0.0, "x2": 0.0, "y2": 0.0, "inlier": true }],
+  "descriptor_dimension": 128,
+  "timings": { "detect_a_ms": 0.0, "detect_b_ms": 0.0, "match_ms": 0.0, "ransac_ms": 0.0, "total_ms": 0.0 },
+  "parameters": {}
+}
+```
+
+`kernel_size` must be one of 3, 5, 7, 9, 11, 13, or 15. `matcher` is `ssd` or `ncc`; `ransac_method` is `none`, `homography`, or `fundamental`.
+
+---
+
+## Parameters
+
+| Parameter | Typical range | Default | Notes |
+|---|---|---|---|
+| Block size | 3 – 15 (odd) | 3 | Gaussian neighbourhood |
+| Sobel kernel | 3, 5, 7 | 3 | Not used internally by goodFeaturesToTrack |
+| Harris k | 0.04 – 0.06 | 0.04 | Harris only |
+| Threshold | 0.001 – 0.1 | 0.01 | Fraction of strongest response |
+| NMS window | 3 – 15 (odd) | 5 | Local-maximum neighbourhood |
+| Max corners | 0 – 2000 | 500 | 0 means no limit |
+
+**Quick tuning recipe**
+
+1. Start with the defaults.
+2. Too many noisy points? Raise the threshold, or increase the block or Sobel size.
+3. Missing real corners? Lower the threshold or `k`.
+4. Several dots on the same corner? Increase the NMS window.
+5. Compare the titles: the scratch versions are slower by design.
+
+### SIFT parameters
+
+| Parameter | Typical range | Default | Notes |
+|---|---|---|---|
+| Blur kernel | 3–15 (odd) | 7 | Gaussian kernel for every scale-space level |
+| Scales per octave | 2–5 | 3 | More levels give denser scale coverage |
+| Octaves | 2–4 | 3 | Each octave halves the image |
+| Initial sigma | 1.0–2.0 | 1.6 | Assumed blur of the first level |
+| Contrast threshold | 0.01–0.08 | 0.03 | Minimum refined DoG response |
+| Edge threshold | 5–15 | 10 | Higher values keep more edge-like keypoints |
+| Max keypoints | 100–500 | 200 | Strongest keypoints before orientation assignment |
+| Ratio threshold | 0.7–0.9 | 0.8 | Lowe ratio test; lower is stricter |
+| Matcher | SSD / NCC | SSD | NCC is less sensitive to brightness changes |
+| RANSAC model | None / H / F | Fundamental | Fundamental needs at least eight matches |
+| RANSAC threshold | 2–8 px | 4 | Reprojection tolerance |
+| Min inliers | 8–30 | 8 | Model acceptance floor |
+
+**SIFT tuning recipe**
+
+1. Start with **Fast** or **Default** and two views of the same scene.
+2. No keypoints? Lower the contrast threshold, then add an octave.
+3. Too many weak keypoints? Raise the contrast threshold or lower max keypoints.
+4. Matches look random? Lower the ratio threshold to 0.75 and try NCC.
+5. RANSAC rejects plausible matches? Raise the RANSAC threshold, or switch between homography and fundamental.
+6. Too slow? Use the Fast preset: fewer octaves, fewer scales, and a smaller kernel.
+
+---
+
+## Performance and caching
+
+- Uploads are limited to 10 MB and downscaled to 600 px on the longest side.
+- The backend keeps bounded LRU caches for decoded images (8), structure tensors (12), and SIFT detections (6).
+- The tensor cache is keyed by `(image_id, block_size, sobel_size)`. Changing only `k`, threshold, NMS window, or max corners does not repeat convolution.
+- The SIFT cache is keyed by image plus detection settings. Changing the matcher, ratio threshold, or RANSAC settings reuses the keypoints and descriptors.
+- Tensor and SIFT computation run outside the store lock, so concurrent requests are not serialised.
+- Images older than seven days are removed, and at most twenty images are retained.
+- The scratch implementations are intentionally slower: convolution, NMS, scale-space construction, and descriptor sampling are Python/NumPy loops. The speed-up and timing figures quantify exactly that cost.
+
+---
 
 ## Troubleshooting
 
-- Port 8000 or 5173 in use: stop the process using it, or change the Uvicorn/Vite port and update the proxy/CORS origin.
-- CORS error: confirm the backend is running on port 8000 and the frontend is opened from port 5173.
-- Large images: processing is intentionally limited to 10 MB and downscaled to 600 px; scratch NumPy code is slower by design.
-- Missing image after clearing storage: upload it again; the frontend will clear the stale localStorage selection.
-- The scratch implementations intentionally use only NumPy and `math` for convolution, gradients, Gaussian weighting, NMS, and the Shi-Tomasi square root. OpenCV is used only for image decoding/conversion/resizing and the two built-in comparison methods.
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| `Can't reach the server` | Backend not running | Start Uvicorn on port 8000, then click **Retry** |
+| CORS error | Frontend not on port 5173 | Use <http://localhost:5173> |
+| Upload rejected | File over 10 MB | Downscale first, or increase the limit in `main.py` |
+| Previous image missing | Storage was cleared | Upload again; the app clears the stale selection |
+| Detection feels slow | Large block/Sobel on a large image | Use a preset with smaller windows, or turn off live update |
+| Modal corners look offset | Container aspect ratio differs from the image | Fixed in the current build; the overlay now matches `object-fit: contain` |
+| SIFT finds no keypoints | Contrast threshold too high, or too few octaves | Lower the contrast threshold and add an octave |
+| SIFT matches look random | Ratio threshold too loose, or repeated texture | Lower the ratio threshold, try NCC, or use a more distinctive pair |
+| RANSAC rejects every match | Threshold too small, or the pair has no consistent geometry | Raise the RANSAC threshold, switch models, or lower min inliers |
+| SIFT is slow | Many octaves/scales on a large image | Use the Fast preset, turn off live update, or lower max keypoints |
+
+---
+
+## Team
+
+| Name | Role | Contributions |
+|---|---|---|
+| [Team member 1] | [Role] | [Contributions] |
+| [Team member 2] | [Role] | [Contributions] |
+| [Team member 3] | [Role] | [Contributions] |
+
+---
+
+## Acknowledgements
+
+- **Course:** [Course code — Course name]
+- **Instructor:** [Instructor name]
+- **Institution:** [University / Department]
+- **Source notebooks:** [`notebooks/Harris_and_lambda.ipynb`](notebooks/Harris_and_lambda.ipynb) and [`notebooks/Scale_Invariant_Feature_Transform(SIFT).ipynb`](notebooks/Scale_Invariant_Feature_Transform(SIFT).ipynb) — the detector definitions, SIFT pipeline, parameter guides, and comparison structure originate here.
+- **Libraries:** NumPy, OpenCV, FastAPI, Pydantic, React, and Vite.
+- **Interface:** editorial academic design system built with CSS custom properties.
+
+---
+
+## License
+
+Released under the [MIT License](LICENSE). Replace the placeholder copyright line in `LICENSE` with the team name before publishing.
+
+---
+
+<div align="center">
+
+*Image Feature Analysis · Harris, Shi-Tomasi & SIFT*
+
+</div>
