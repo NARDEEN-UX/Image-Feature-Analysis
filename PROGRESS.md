@@ -57,7 +57,7 @@ This checklist tracks the current state of the Image Feature Analysis project. I
 
 ### Repository
 
-- [ ] Push the current work to `origin/main`.
+- [x] Push the current work to `origin/main`.
 
 ## Remaining
 
@@ -72,7 +72,7 @@ This checklist tracks the current state of the Image Feature Analysis project. I
   - [ ] SIFT keypoint and match view.
 - [ ] Replace team, course, instructor, and institution placeholders in `README.md`, `frontend/src/constants/strings.js`, and `LICENSE`.
 - [ ] Do a final manual pass through both studies on the target machine and browser.
-- [ ] Confirm the final commit is pushed and the working tree is clean.
+- [x] Confirm the final commit is pushed and the working tree is clean.
 
 ### Recommended follow-up
 
