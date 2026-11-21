@@ -1,38 +1,73 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { deleteImage, getImage, getRecentImages, imageUrl, uploadImage } from './api'
+import { AboutMethods } from './components/AboutMethods'
+import { ComparisonSummary } from './components/ComparisonSummary'
 import { CornerCanvas } from './components/CornerCanvas'
-import { ParameterControls } from './components/ParameterControls'
+import { DiffView } from './components/DiffView'
+import { ErrorBanner } from './components/ErrorBanner'
+import { Footer } from './components/Footer'
+import { Header } from './components/Header'
+import { Icon } from './components/Icon'
+import { Masthead } from './components/Masthead'
+import { OverlayView } from './components/OverlayView'
 import { ParameterGuide } from './components/ParameterGuide'
+import { ParameterPanel } from './components/ParameterPanel'
+import { RecentImages } from './components/RecentImages'
 import { ResultCard } from './components/ResultCard'
+import { ResultsToolbar } from './components/ResultsToolbar'
+import { SectionHead } from './components/SectionHead'
+import { SiftWorkspace } from './components/SiftWorkspace'
 import { TimeChart } from './components/TimeChart'
-import { DEFAULT_PARAMS, STRINGS } from './constants/strings'
+import { ToastStack } from './components/ToastStack'
+import { UploadDropzone } from './components/UploadDropzone'
+import { DEFAULT_PARAMS, METHOD_DEFINITIONS, STRINGS } from './constants/strings'
 import { useDebouncedDetection } from './hooks/useDebouncedDetection'
 import { usePersistentImage } from './hooks/usePersistentImage'
+import { useToasts } from './hooks/useToasts'
 
-function LogoMark() {
-  return <svg className="logo-mark" viewBox="0 0 48 48" aria-hidden="true"><path d="M9 35V9h26" fill="none" stroke="#60C1E5" strokeWidth="5" strokeLinecap="round" /><circle cx="35" cy="35" r="6" fill="#A0E0EF" /></svg>
-}
-
-function Toast({ toast, onClose }) {
-  if (!toast) return null
-  return <div className={`toast ${toast.type || 'error'}`} role="alert"><span>{toast.message}</span>{toast.retry && <button className="toast-retry" onClick={toast.retry}>Retry</button>}<button onClick={onClose} aria-label="Dismiss notification">×</button></div>
-}
-
-function EmptyState({ onUpload, onSample, disabled }) {
-  return <div className="empty-state">
-    <div className="empty-art" aria-hidden="true"><LogoMark /><span /><span /><span /></div>
-    <h2>{STRINGS.emptyHeading}</h2>
-    <p>{STRINGS.emptyBody}</p>
-    <div className="empty-actions"><button className="button" onClick={onUpload} disabled={disabled}>{STRINGS.upload}</button><button className="button button-secondary" onClick={onSample} disabled={disabled}>{STRINGS.trySample}</button></div>
-  </div>
-}
+const ALL_METHODS = Object.fromEntries(METHOD_DEFINITIONS.map((definition) => [definition.key, true]))
 
 function OfflineState({ onRetry }) {
-  return <div className="offline-state"><div className="offline-icon">↯</div><h2>{STRINGS.offline}</h2><button className="button" onClick={onRetry}>Retry</button></div>
+  return (
+    <div className="offline">
+      <span className="offline-icon" aria-hidden="true">
+        <Icon name="alert" size={22} />
+      </span>
+      <h2>{STRINGS.states.offline}</h2>
+      <p>{STRINGS.states.offlineHint}</p>
+      <button type="button" className="btn" onClick={onRetry}>
+        {STRINGS.actions.retry}
+      </button>
+    </div>
+  )
+}
+
+function EmptyResults() {
+  return (
+    <div className="empty-results">
+      <span className="empty-icon" aria-hidden="true">
+        <Icon name="image" size={26} />
+      </span>
+      <h3>{STRINGS.results.emptyHeading}</h3>
+      <p>{STRINGS.results.emptyBody}</p>
+    </div>
+  )
+}
+
+function ResultsSkeleton() {
+  return (
+    <div className="skeleton-grid" aria-hidden="true">
+      {METHOD_DEFINITIONS.map((definition) => (
+        <div className="skeleton-card" key={definition.key} />
+      ))}
+    </div>
+  )
 }
 
 function App() {
   const { saved, save, clear } = usePersistentImage()
+  const { toasts, push, dismiss } = useToasts()
+
   const [image, setImage] = useState(null)
   const [recent, setRecent] = useState([])
   const [parameters, setParameters] = useState(saved.params || DEFAULT_PARAMS)
@@ -41,30 +76,41 @@ function App() {
   const [offline, setOffline] = useState(false)
   const [missing, setMissing] = useState(false)
   const [uploading, setUploading] = useState(false)
-  const [toast, setToast] = useState(null)
-  const [modalOpen, setModalOpen] = useState(false)
+  const [viewMode, setViewMode] = useState('grid')
+  const [visible, setVisible] = useState(ALL_METHODS)
+  const [overlayOpacity, setOverlayOpacity] = useState(0.9)
+  const [live, setLive] = useState(true)
+  const [pending, setPending] = useState(false)
   const [modalResult, setModalResult] = useState(null)
+
   const fileInputRef = useRef(null)
-  const detectionRetryRef = useRef(() => {})
+  const modalRef = useRef(null)
+  const retryRef = useRef(() => {})
   const paramsByImageRef = useRef({ ...(saved.paramsByImage || {}) })
 
-  const showToast = useCallback((message, type = 'error', retryAction = null) => {
-    setToast({ message, type, retry: retryAction })
-    window.setTimeout(() => setToast(null), 4800)
-  }, [])
-
-  const setPayload = useCallback((payload, paramsOverride) => {
-    const nextParams = paramsOverride || parameters
-    setImage({ ...payload, src: imageUrl(payload.image_base64) })
-    setParameters(nextParams)
-    setMissing(false)
-    setOffline(false)
-    paramsByImageRef.current = { ...paramsByImageRef.current, [payload.image_id]: nextParams }
-    save(payload.image_id, nextParams, paramsByImageRef.current)
-  }, [parameters, save])
+  const setPayload = useCallback(
+    (payload, paramsOverride) => {
+      const nextParams = paramsOverride || parameters
+      setImage({ ...payload, src: imageUrl(payload.image_base64) })
+      setParameters(nextParams)
+      setResults(null)
+      setMissing(false)
+      setOffline(false)
+      paramsByImageRef.current = {
+        ...paramsByImageRef.current,
+        [payload.image_id]: nextParams,
+      }
+      save(payload.image_id, nextParams, paramsByImageRef.current)
+    },
+    [parameters, save],
+  )
 
   const refreshRecent = useCallback(async () => {
-    try { setRecent(await getRecentImages()) } catch { /* recent images are optional */ }
+    try {
+      setRecent(await getRecentImages())
+    } catch {
+      /* recent images are optional */
+    }
   }, [])
 
   const restore = useCallback(async () => {
@@ -72,7 +118,10 @@ function App() {
     setOffline(false)
     try {
       let recentFailed = false
-      const recentPromise = getRecentImages().catch(() => { recentFailed = true; return [] })
+      const recentPromise = getRecentImages().catch(() => {
+        recentFailed = true
+        return []
+      })
       const payload = saved.imageId ? await getImage(saved.imageId) : null
       setRecent(await recentPromise)
       if (!payload && recentFailed) setOffline(true)
@@ -92,151 +141,538 @@ function App() {
     }
   }, [clear, saved, setPayload])
 
-  useEffect(() => { restore() }, []) // restore only once on app load
-
   useEffect(() => {
-    if (!modalOpen) return undefined
-    const closeOnEscape = (event) => { if (event.key === 'Escape') setModalOpen(false) }
-    window.addEventListener('keydown', closeOnEscape)
-    return () => window.removeEventListener('keydown', closeOnEscape)
-  }, [modalOpen])
+    restore()
+    // restore the saved image exactly once on mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const onDetection = useCallback((payload) => {
     setResults(payload)
+    setPending(false)
     setOffline(false)
   }, [])
 
-  const onDetectionError = useCallback((error) => {
-    if (error.status === 404) {
-      setMissing(true)
-      setImage(null)
-      clear()
-    } else showToast(error.message || 'Detection request failed.', 'error', () => detectionRetryRef.current())
-  }, [clear, showToast])
+  const onDetectionError = useCallback(
+    (error) => {
+      if (error.status === 404) {
+        setMissing(true)
+        setImage(null)
+        setResults(null)
+        clear()
+      } else {
+        push(error.message || STRINGS.states.detectionFailed, 'error', () => retryRef.current())
+      }
+    },
+    [clear, push],
+  )
 
-  const { loading, retry } = useDebouncedDetection(image?.image_id, parameters, onDetection, onDetectionError)
-  detectionRetryRef.current = retry
+  const { loading, error, retry } = useDebouncedDetection(
+    image?.image_id,
+    parameters,
+    onDetection,
+    onDetectionError,
+    { enabled: live },
+  )
+  retryRef.current = retry
 
-  const handleFile = useCallback(async (file) => {
-    if (!file) return
-    if (!file.type.startsWith('image/')) { showToast('Please choose a valid image file.'); return }
-    if (file.size > 10 * 1024 * 1024) { showToast('Image files must be 10 MB or smaller.'); return }
-    setUploading(true)
-    try {
-      const payload = await uploadImage(file)
-      const nextParams = paramsByImageRef.current[payload.image_id] || parameters
-      setPayload(payload, nextParams)
-      await refreshRecent()
-      showToast('Image saved. Detection is running.', 'success')
-    } catch (error) {
-      showToast(error.message || 'Upload failed. Try again.')
-    } finally { setUploading(false) }
-  }, [parameters, refreshRecent, setPayload, showToast])
+  const handleFile = useCallback(
+    async (file) => {
+      if (!file) return
+      if (!file.type.startsWith('image/')) {
+        push(STRINGS.states.invalidFile, 'error')
+        return
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        push(STRINGS.states.fileTooLarge, 'error')
+        return
+      }
+      setUploading(true)
+      try {
+        const payload = await uploadImage(file)
+        const nextParams = paramsByImageRef.current[payload.image_id] || parameters
+        setPayload(payload, nextParams)
+        await refreshRecent()
+        push(STRINGS.states.imageSaved, 'success')
+      } catch (err) {
+        push(err.message || STRINGS.states.uploadFailed, 'error')
+      } finally {
+        setUploading(false)
+      }
+    },
+    [parameters, push, refreshRecent, setPayload],
+  )
 
   const makeSample = useCallback(async () => {
     const canvas = document.createElement('canvas')
-    canvas.width = 420; canvas.height = 280
+    canvas.width = 420
+    canvas.height = 280
     const context = canvas.getContext('2d')
-    context.fillStyle = '#dcecf0'; context.fillRect(0, 0, canvas.width, canvas.height)
-    context.strokeStyle = '#1b365d'; context.lineWidth = 8
-    context.strokeRect(35, 35, 165, 165); context.strokeRect(225, 75, 145, 145)
-    context.beginPath(); context.moveTo(35, 230); context.lineTo(370, 30); context.stroke()
-    context.fillStyle = '#005a9c'; context.beginPath(); context.arc(300, 175, 32, 0, Math.PI * 2); context.fill()
-    canvas.toBlob((blob) => blob && handleFile(new File([blob], 'sample-corners.png', { type: 'image/png' })), 'image/png')
+    context.fillStyle = '#dcecf0'
+    context.fillRect(0, 0, canvas.width, canvas.height)
+    context.strokeStyle = '#1b365d'
+    context.lineWidth = 8
+    context.strokeRect(35, 35, 165, 165)
+    context.strokeRect(225, 75, 145, 145)
+    context.beginPath()
+    context.moveTo(35, 230)
+    context.lineTo(370, 30)
+    context.stroke()
+    context.fillStyle = '#005a9c'
+    context.beginPath()
+    context.arc(300, 175, 32, 0, Math.PI * 2)
+    context.fill()
+    canvas.toBlob((blob) => {
+      if (!blob) return
+      handleFile(new File([blob], 'sample-corners.png', { type: 'image/png' }))
+    }, 'image/png')
   }, [handleFile])
 
-  const updateParameter = useCallback((key, value) => {
-    setParameters((current) => {
-      const next = { ...current, [key]: value }
-      if (image?.image_id) {
-        paramsByImageRef.current = { ...paramsByImageRef.current, [image.image_id]: next }
-        save(image.image_id, next, paramsByImageRef.current)
-      } else save(null, next, paramsByImageRef.current)
-      return next
-    })
-  }, [image?.image_id, save])
+  useEffect(() => {
+    const onPaste = (event) => {
+      const target = event.target
+      if (target instanceof HTMLElement) {
+        const tag = target.tagName
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || target.isContentEditable) return
+      }
+      const file = Array.from(event.clipboardData?.files || [])[0]
+      if (file) {
+        event.preventDefault()
+        handleFile(file)
+      }
+    }
+    window.addEventListener('paste', onPaste)
+    return () => window.removeEventListener('paste', onPaste)
+  }, [handleFile])
+
+  const updateParameter = useCallback(
+    (key, value) => {
+      setParameters((current) => {
+        const next = { ...current, [key]: value }
+        if (image?.image_id) {
+          paramsByImageRef.current = { ...paramsByImageRef.current, [image.image_id]: next }
+          save(image.image_id, next, paramsByImageRef.current)
+        } else {
+          save(null, next, paramsByImageRef.current)
+        }
+        return next
+      })
+      if (!live) setPending(true)
+    },
+    [image?.image_id, live, save],
+  )
 
   const resetParameters = useCallback(() => {
     setParameters(DEFAULT_PARAMS)
-    if (image?.image_id) save(image.image_id, DEFAULT_PARAMS, { ...paramsByImageRef.current, [image.image_id]: DEFAULT_PARAMS })
-  }, [image?.image_id, save])
+    if (image?.image_id) {
+      paramsByImageRef.current = { ...paramsByImageRef.current, [image.image_id]: DEFAULT_PARAMS }
+      save(image.image_id, DEFAULT_PARAMS, paramsByImageRef.current)
+    } else {
+      save(null, DEFAULT_PARAMS, paramsByImageRef.current)
+    }
+    if (!live) setPending(true)
+  }, [image?.image_id, live, save])
 
-  const switchImage = useCallback(async (imageId) => {
-    try {
-      const payload = await getImage(imageId)
-      setPayload(payload, paramsByImageRef.current[imageId] || parameters)
-    } catch (error) { showToast(error.message || 'Could not open that image.') }
-  }, [parameters, setPayload, showToast])
+  const applyPreset = useCallback(
+    (preset) => {
+      setParameters(preset.values)
+      if (image?.image_id) {
+        paramsByImageRef.current = { ...paramsByImageRef.current, [image.image_id]: preset.values }
+        save(image.image_id, preset.values, paramsByImageRef.current)
+      } else {
+        save(null, preset.values, paramsByImageRef.current)
+      }
+      if (!live) setPending(true)
+    },
+    [image?.image_id, live, save],
+  )
+
+  const handleLiveChange = useCallback((next) => {
+    setLive(next)
+    if (next) setPending(false)
+  }, [])
+
+  const toggleMethod = useCallback((key) => {
+    setVisible((current) => ({ ...current, [key]: !current[key] }))
+  }, [])
+
+  const showAllMethods = useCallback(() => setVisible(ALL_METHODS), [])
+  const hideAllMethods = useCallback(() => setVisible({}), [])
+
+  const switchImage = useCallback(
+    async (imageId) => {
+      try {
+        const payload = await getImage(imageId)
+        setPayload(payload, paramsByImageRef.current[imageId] || parameters)
+      } catch (err) {
+        push(err.message || STRINGS.states.openFailed, 'error')
+      }
+    },
+    [parameters, push, setPayload],
+  )
+
+  const removeImage = useCallback(
+    async (imageId) => {
+      try {
+        await deleteImage(imageId)
+        if (image?.image_id === imageId) {
+          setImage(null)
+          setResults(null)
+          clear()
+          setMissing(false)
+        }
+        await refreshRecent()
+      } catch (err) {
+        push(err.message || STRINGS.states.removeFailed, 'error')
+      }
+    },
+    [clear, image?.image_id, push, refreshRecent],
+  )
 
   const removeCurrent = useCallback(async () => {
-    if (!image || !window.confirm(`Remove ${image.filename}?`)) return
-    try {
-      await deleteImage(image.image_id)
-      setImage(null); setResults(null); clear(); setMissing(false)
-      await refreshRecent()
-    } catch (error) { showToast(error.message || 'Could not remove the image.') }
-  }, [clear, image, refreshRecent, showToast])
+    if (!image) return
+    if (!window.confirm(`${STRINGS.states.confirmRemove}\n\n${image.filename}`)) return
+    await removeImage(image.image_id)
+  }, [image, removeImage])
 
-  const downloadResult = useCallback((definition, result) => {
-    if (!image || !result) return
-    const canvas = document.createElement('canvas')
-    canvas.width = image.width; canvas.height = image.height
-    const context = canvas.getContext('2d')
-    const source = new Image()
-    source.onload = () => {
-      context.drawImage(source, 0, 0, image.width, image.height)
-      context.fillStyle = '#ef3340'; result.corners.forEach(([x, y]) => { context.beginPath(); context.arc(x, y, 4, 0, Math.PI * 2); context.fill() })
-      const link = document.createElement('a'); link.download = `${image.filename.replace(/\.[^.]+$/, '')}-${definition.key}.png`; link.href = canvas.toDataURL('image/png'); link.click()
-    }
-    source.src = image.src
-  }, [image])
+  const downloadResult = useCallback(
+    (definition, result) => {
+      if (!image || !result) return
+      const canvas = document.createElement('canvas')
+      canvas.width = image.width
+      canvas.height = image.height
+      const context = canvas.getContext('2d')
+      const source = new Image()
+      source.onload = () => {
+        context.drawImage(source, 0, 0, image.width, image.height)
+        context.fillStyle = definition.color
+        result.corners.forEach(([x, y]) => {
+          context.beginPath()
+          context.arc(x, y, 4, 0, Math.PI * 2)
+          context.fill()
+        })
+        const link = document.createElement('a')
+        link.download = `${image.filename.replace(/\.[^.]+$/, '')}-${definition.key}.png`
+        link.href = canvas.toDataURL('image/png')
+        link.click()
+      }
+      source.src = image.src
+    },
+    [image],
+  )
 
   const exportJson = useCallback(() => {
     if (!image || !results) return
-    const data = JSON.stringify({ image_id: image.image_id, filename: image.filename, parameters, results: results.results, speedups: results.speedups }, null, 2)
-    const link = document.createElement('a'); link.download = 'image-feature-analysis-results.json'; link.href = URL.createObjectURL(new Blob([data], { type: 'application/json' })); link.click(); URL.revokeObjectURL(link.href)
+    const data = JSON.stringify(
+      {
+        image_id: image.image_id,
+        filename: image.filename,
+        parameters,
+        results: results.results,
+        speedups: results.speedups,
+        cached: results.cached,
+        structure_tensor_time_ms: results.structure_tensor_time_ms,
+        exported_at: new Date().toISOString(),
+      },
+      null,
+      2,
+    )
+    const link = document.createElement('a')
+    link.download = 'image-feature-analysis-results.json'
+    link.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }))
+    link.click()
+    window.setTimeout(() => URL.revokeObjectURL(link.href), 1000)
   }, [image, parameters, results])
 
-  const definitions = useMemo(() => STRINGS.resultDefinitions.map((definition) => ({ ...definition, src: image?.src, width: image?.width, height: image?.height })), [image])
+  useEffect(() => {
+    if (!modalResult) return undefined
+    const modal = modalRef.current
+    const previous = document.activeElement
+    const focusable = modal?.querySelectorAll(
+      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+    )
+    const first = focusable?.[0]
+    const last = focusable?.[focusable.length - 1]
+    first?.focus()
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setModalResult(null)
+        return
+      }
+      if (event.key !== 'Tab' || !focusable?.length) return
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      if (previous instanceof HTMLElement) previous.focus()
+    }
+  }, [modalResult])
 
-  if (restoring) return <div className="restoring-screen"><div className="loader-mark"><LogoMark /></div><p>{STRINGS.restore}</p></div>
+  const definitions = useMemo(
+    () =>
+      METHOD_DEFINITIONS.map((definition) => ({
+        ...definition,
+        src: image?.src,
+        width: image?.width,
+        height: image?.height,
+      })),
+    [image],
+  )
 
-  return <div className="app-shell">
-    <header className="topbar">
-      <div className="brand"><LogoMark /><span>{STRINGS.appName}</span></div>
-      <nav><button className="nav-link" onClick={() => document.getElementById('parameter-guide')?.scrollIntoView({ behavior: 'smooth' })}>{STRINGS.guide}</button><button className="nav-link" onClick={resetParameters}>Reset</button></nav>
-    </header>
-    <main>
-      <section className="intro"><p className="eyebrow">{STRINGS.shortDescription}</p><h1>{STRINGS.fullTitle}</h1><p className="tagline">{STRINGS.tagline}</p></section>
-      {missing && <div className="notice missing" role="status">{STRINGS.missingImage}</div>}
-      {offline && <OfflineState onRetry={restore} />}
-      {!offline && <div className="workspace">
-        <aside className="input-panel">
-          <section className="card input-card"><div className="section-heading"><div><h2>{STRINGS.inputHeading}</h2><p>{STRINGS.inputHelper}</p></div></div>
-            <input ref={fileInputRef} type="file" accept="image/*" hidden onChange={(event) => { handleFile(event.target.files?.[0]); event.target.value = '' }} />
-            {!image ? <EmptyState onUpload={() => fileInputRef.current?.click()} onSample={makeSample} disabled={uploading} /> : <>
-              <div className="input-preview"><CornerCanvas src={image.src} width={image.width} height={image.height} /></div>
-              <div className="image-info"><div><strong>{image.filename}</strong><span>{image.width} × {image.height} px · {STRINGS.processedImage}</span></div><span className="saved-badge">{STRINGS.saved}</span></div>
-              <div className="image-actions"><button className="button button-secondary" onClick={() => fileInputRef.current?.click()}>{STRINGS.replace}</button><button className="button button-danger" onClick={removeCurrent}>{STRINGS.remove}</button></div>
-            </>}
-          </section>
-          <section className="card parameters-card"><div className="section-heading"><div><h2>{STRINGS.parametersHeading}</h2><p>{STRINGS.parametersHelper}</p></div></div><ParameterControls values={parameters} onChange={updateParameter} onReset={resetParameters} /></section>
-          <section className="recent-section"><h2>{STRINGS.recentImages}</h2>{recent.length ? <div className="recent-strip">{recent.map((item) => <button className={`recent-item ${image?.image_id === item.image_id ? 'selected' : ''}`} key={item.image_id} onClick={() => switchImage(item.image_id)}><img src={imageUrl(item.thumbnail_base64)} alt="" /><span title={item.filename}>{item.filename}</span></button>)}</div> : <p className="muted">{STRINGS.noSavedImages}</p>}</section>
-        </aside>
-        <section className={`output-panel ${loading ? 'is-loading' : ''}`}>
-          <section className="card results-card"><div className="section-heading results-heading"><div><h2>{STRINGS.resultsHeading}</h2><p>{STRINGS.resultsHelper}</p></div>{image && <button className="button button-secondary export-button" onClick={exportJson}>{STRINGS.export}</button>}</div>
-            {loading && <div className="progress-line"><span /><em>{STRINGS.loading}</em></div>}
-            {!image ? <div className="results-empty"><LogoMark /><p>{STRINGS.shortDescription}</p></div> : <div className="results-grid">{definitions.map((definition) => <ResultCard key={definition.key} definition={definition} result={results?.results?.[definition.key]} onOpen={() => { setModalResult(definition.key); setModalOpen(true) }} onDownload={() => downloadResult(definition, results?.results?.[definition.key])} />)}</div>}
-          </section>
-          {image && <><section className="card chart-card"><div className="section-heading"><div><h2>{STRINGS.executionHeading}</h2><p>{STRINGS.executionSubtitle}</p></div></div><TimeChart results={results?.results} /></section><div className="stats-row"><div className="stat-card"><span>Harris speed-up</span><strong>{results?.speedups?.harris ? `×${results.speedups.harris.toFixed(1)}` : '—'}</strong><small>OpenCV over scratch</small></div><div className="stat-card"><span>Shi-Tomasi speed-up</span><strong>{results?.speedups?.shi_tomasi ? `×${results.speedups.shi_tomasi.toFixed(1)}` : '—'}</strong><small>OpenCV over scratch</small></div></div></>}
-        </section>
-      </div>}
-      <ParameterGuide />
-    </main>
-    <footer>{STRINGS.footer} · <a href="http://localhost:8000/docs" target="_blank" rel="noreferrer">API docs</a></footer>
-    {modalOpen && image && modalResult && <div className="modal-backdrop" role="presentation" onClick={() => setModalOpen(false)}><div className="modal" role="dialog" aria-modal="true" aria-label="Zoomed corner detection result" onClick={(event) => event.stopPropagation()}><button className="modal-close" onClick={() => setModalOpen(false)} aria-label="Close zoom view">×</button><CornerCanvas src={image.src} corners={results?.results?.[modalResult]?.corners || []} width={image.width} height={image.height} /><p>{STRINGS.resultDefinitions.find((item) => item.key === modalResult)?.title}</p></div></div>}
-    <Toast toast={toast} onClose={() => setToast(null)} />
-  </div>
+  const modalDefinition = modalResult ? METHOD_DEFINITIONS.find((item) => item.key === modalResult) : null
+  const modalCorners = modalResult ? results?.results?.[modalResult]?.corners || [] : []
+
+  const activeStep = !image ? 'upload' : results ? 'compare' : 'tune'
+
+  if (restoring) {
+    return (
+      <div className="restoring">
+        <span className="restoring-mark" aria-hidden="true">
+          IFA
+        </span>
+        <p>{STRINGS.states.restoring}</p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="app-shell">
+      <a className="skip-link" href="#workspace">
+        Skip to workspace
+      </a>
+      <Header onSample={makeSample} sampleDisabled={uploading} />
+
+      <main>
+        <Masthead
+          onUpload={() => fileInputRef.current?.click()}
+          onSample={makeSample}
+          uploading={uploading}
+          activeStep={activeStep}
+          hasImage={Boolean(image)}
+        />
+
+        {missing && (
+          <div className="notice" role="status">
+            <Icon name="alert" size={15} />
+            {STRINGS.states.missing}
+          </div>
+        )}
+
+        {offline ? (
+          <OfflineState onRetry={restore} />
+        ) : (
+          <div className="workspace" id="workspace">
+            <aside className="rail">
+              <section className="panel" id="input" aria-labelledby="input-heading">
+                <SectionHead
+                  id="input-heading"
+                  num={STRINGS.sections.input.num}
+                  title={STRINGS.sections.input.title}
+                  note={STRINGS.sections.input.note}
+                />
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  hidden
+                  onChange={(event) => {
+                    handleFile(event.target.files?.[0])
+                    event.target.value = ''
+                  }}
+                />
+                {!image ? (
+                  <UploadDropzone
+                    onFile={handleFile}
+                    onOpenFile={() => fileInputRef.current?.click()}
+                    disabled={uploading}
+                    uploading={uploading}
+                  />
+                ) : (
+                  <>
+                    <div className="image-preview">
+                      <CornerCanvas src={image.src} width={image.width} height={image.height} />
+                    </div>
+                    <div className="image-meta">
+                      <div>
+                        <strong>{image.filename}</strong>
+                        <span>
+                          {image.width} × {image.height} px · {STRINGS.image.processed}
+                        </span>
+                      </div>
+                      <span className="badge">{STRINGS.image.saved}</span>
+                    </div>
+                    <div className="image-actions">
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        onClick={() => fileInputRef.current?.click()}
+                        disabled={uploading}
+                      >
+                        {STRINGS.actions.replace}
+                      </button>
+                      <button type="button" className="btn btn-danger" onClick={removeCurrent}>
+                        {STRINGS.actions.remove}
+                      </button>
+                    </div>
+                  </>
+                )}
+              </section>
+
+              <section className="panel" aria-labelledby="parameters-heading">
+                <SectionHead
+                  id="parameters-heading"
+                  num={STRINGS.sections.parameters.num}
+                  title={STRINGS.sections.parameters.title}
+                  note={STRINGS.sections.parameters.note}
+                />
+                <ParameterPanel
+                  values={parameters}
+                  onChange={updateParameter}
+                  onReset={resetParameters}
+                  onPreset={applyPreset}
+                  live={live}
+                  onLiveChange={handleLiveChange}
+                  pending={pending}
+                  onRun={retry}
+                  loading={loading}
+                />
+              </section>
+
+              <RecentImages
+                items={recent}
+                selectedId={image?.image_id}
+                onSelect={switchImage}
+                onDelete={removeImage}
+                disabled={uploading}
+              />
+            </aside>
+
+            <div className="output">
+              <section className="panel results-panel" aria-labelledby="results-heading">
+                <SectionHead
+                  id="results-heading"
+                  num={STRINGS.sections.results.num}
+                  title={STRINGS.sections.results.title}
+                  note={STRINGS.sections.results.note}
+                  action={
+                    <ResultsToolbar
+                      viewMode={viewMode}
+                      onViewMode={setViewMode}
+                      onExport={exportJson}
+                      hasResults={Boolean(results)}
+                    />
+                  }
+                />
+
+                {error && !missing && <ErrorBanner message={error} onRetry={retry} />}
+                {loading && (
+                  <div className="loading-line" role="status">
+                    <span />
+                    <em>{STRINGS.results.loading}</em>
+                  </div>
+                )}
+
+                {!image || (error && !results) ? (
+                  <EmptyResults />
+                ) : !results ? (
+                  <ResultsSkeleton />
+                ) : (
+                  <>
+                    {viewMode === 'grid' && (
+                      <div className="results-grid">
+                        {definitions.map((definition) => (
+                          <ResultCard
+                            key={definition.key}
+                            definition={definition}
+                            result={results.results[definition.key]}
+                            visible={Boolean(visible[definition.key])}
+                            onToggle={() => toggleMethod(definition.key)}
+                            onOpen={() => setModalResult(definition.key)}
+                            onDownload={() => downloadResult(definition, results.results[definition.key])}
+                          />
+                        ))}
+                      </div>
+                    )}
+                    {viewMode === 'overlay' && (
+                      <OverlayView
+                        image={image}
+                        results={results.results}
+                        visible={visible}
+                        onToggle={toggleMethod}
+                        opacity={overlayOpacity}
+                        onOpacity={setOverlayOpacity}
+                        onShowAll={showAllMethods}
+                        onHideAll={hideAllMethods}
+                      />
+                    )}
+                    {viewMode === 'diff' && <DiffView image={image} results={results.results} />}
+                    <ComparisonSummary results={results} />
+                  </>
+                )}
+              </section>
+
+              {image && <TimeChart results={results?.results} />}
+            </div>
+          </div>
+        )}
+
+        {!offline && (
+          <SiftWorkspace
+            recent={recent}
+            currentImage={image}
+            onRefreshRecent={refreshRecent}
+            onNotify={push}
+          />
+        )}
+
+        <AboutMethods />
+        <ParameterGuide />
+      </main>
+
+      <Footer />
+
+      {modalResult && image && modalDefinition && (
+        <div className="modal-backdrop" role="presentation" onClick={() => setModalResult(null)}>
+          <div
+            className="modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${modalDefinition.title} zoomed view`}
+            ref={modalRef}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="icon-btn modal-close"
+              onClick={() => setModalResult(null)}
+              aria-label={STRINGS.actions.close}
+            >
+              <Icon name="close" size={16} />
+            </button>
+            <CornerCanvas
+              src={image.src}
+              width={image.width}
+              height={image.height}
+              layers={[{ key: modalDefinition.key, corners: modalCorners, color: modalDefinition.color }]}
+            />
+            <p className="modal-caption">
+              <span>{modalDefinition.title}</span>
+              <span>{modalCorners.length} corners</span>
+            </p>
+          </div>
+        </div>
+      )}
+
+      <ToastStack toasts={toasts} onDismiss={dismiss} />
+    </div>
+  )
 }
 
 export default App

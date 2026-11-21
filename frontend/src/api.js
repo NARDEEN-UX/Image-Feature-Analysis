@@ -40,3 +40,12 @@ export function detect(parameters, signal) {
     signal,
   })
 }
+
+export function siftMatch(parameters, signal) {
+  return request('/api/sift/match', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(parameters),
+    signal,
+  })
+}
