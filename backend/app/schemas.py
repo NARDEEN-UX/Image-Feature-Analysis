@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -11,6 +11,12 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 def _odd_parameter(value: int) -> int:
     if value % 2 == 0:
         raise ValueError("must be an odd number")
+    return value
+
+
+def _sift_kernel_parameter(value: int) -> int:
+    if value not in (3, 5, 7, 9, 11, 13, 15):
+        raise ValueError("must be one of 3, 5, 7, 9, 11, 13, 15")
     return value
 
 
@@ -66,6 +72,88 @@ class DetectionResponse(BaseModel):
     speedups: Dict[str, float]
     cached: bool
     structure_tensor_time_ms: float
+
+
+class SiftDetectionOptions(BaseModel):
+    """Shared SIFT scale-space and descriptor settings."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kernel_size: int = Field(default=7, ge=3, le=15)
+    s: int = Field(default=3, ge=1, le=8)
+    initial_sigma: float = Field(default=1.6, ge=0.5, le=5.0)
+    num_octaves: int = Field(default=3, ge=1, le=6)
+    contrast_threshold: float = Field(default=0.03, ge=0.001, le=0.2)
+    edge_threshold: float = Field(default=10.0, ge=3.0, le=20.0)
+    upsample_2x: bool = False
+    max_keypoints: int = Field(default=200, ge=1, le=1000)
+
+    _kernel_size_allowed = field_validator("kernel_size")(_sift_kernel_parameter)
+
+
+class SiftRequest(SiftDetectionOptions):
+    """Two stored images plus matching and RANSAC settings."""
+
+    image_id_a: str = Field(min_length=12, max_length=12, pattern=r"^[a-f0-9]{12}$")
+    image_id_b: str = Field(min_length=12, max_length=12, pattern=r"^[a-f0-9]{12}$")
+    ratio_threshold: float = Field(default=0.8, ge=0.5, le=1.0)
+    matcher: Literal["ssd", "ncc"] = "ssd"
+    ransac_method: Literal["none", "homography", "fundamental"] = "fundamental"
+    ransac_threshold: float = Field(default=4.0, ge=0.5, le=20.0)
+    min_inliers: int = Field(default=8, ge=4, le=100)
+
+
+class SiftKeypoint(BaseModel):
+    x: float
+    y: float
+    scale: float
+    orientation: float | None = None
+    response: float
+    octave: int
+    level: int
+
+
+class SiftMatch(BaseModel):
+    index_a: int
+    index_b: int
+    x1: float
+    y1: float
+    x2: float
+    y2: float
+    inlier: bool
+
+
+class SiftImageResult(BaseModel):
+    image_id: str
+    filename: str
+    width: int
+    height: int
+    keypoints: List[SiftKeypoint]
+    keypoint_count: int
+    time_ms: float
+    cached: bool
+
+
+class SiftTimings(BaseModel):
+    detect_a_ms: float
+    detect_b_ms: float
+    match_ms: float
+    ransac_ms: float
+    total_ms: float
+
+
+class SiftResponse(BaseModel):
+    image_a: SiftImageResult
+    image_b: SiftImageResult
+    matcher: str
+    ransac_method: str
+    candidate_count: int
+    inlier_count: int
+    inlier_ratio: float
+    matches: List[SiftMatch]
+    descriptor_dimension: int
+    timings: SiftTimings
+    parameters: Dict[str, Any]
 
 
 class HealthResponse(BaseModel):

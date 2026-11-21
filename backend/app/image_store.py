@@ -19,6 +19,7 @@ import cv2
 import numpy as np
 
 from .detectors import Tensor, structure_tensor
+from .sift import detect_sift
 
 
 MAX_SIDE = 600
@@ -26,6 +27,7 @@ MAX_IMAGES = 20
 MAX_AGE_SECONDS = 7 * 24 * 60 * 60
 IMAGE_CACHE_LIMIT = 8
 TENSOR_CACHE_LIMIT = 12
+SIFT_CACHE_LIMIT = 6
 
 
 class ImageStore:
@@ -39,6 +41,7 @@ class ImageStore:
         self._tensor_cache: OrderedDict[Tuple[str, int, int], Tuple[Tensor, float]] = (
             OrderedDict()
         )
+        self._sift_cache: OrderedDict[Tuple[Any, ...], Dict[str, Any]] = OrderedDict()
 
     def startup(self) -> None:
         """Remove stale and over-limit files when the API starts."""
@@ -165,13 +168,73 @@ class ImageStore:
                 self._tensor_cache.move_to_end(key)
                 tensor, elapsed = cached
                 return tensor, elapsed, True
-            started = time.perf_counter()
-            tensor = structure_tensor(gray.astype(np.float64) / 255.0, block_size, sobel_size)
-            elapsed = time.perf_counter() - started
+
+        # Convolution is CPU-bound; run it outside the lock so concurrent
+        # detections for different images are not serialised.
+        started = time.perf_counter()
+        tensor = structure_tensor(gray.astype(np.float64) / 255.0, block_size, sobel_size)
+        elapsed = time.perf_counter() - started
+
+        with self._lock:
+            cached = self._tensor_cache.get(key)
+            if cached is not None:
+                self._tensor_cache.move_to_end(key)
+                return cached[0], cached[1], True
             self._tensor_cache[key] = (tensor, elapsed)
             while len(self._tensor_cache) > TENSOR_CACHE_LIMIT:
                 self._tensor_cache.popitem(last=False)
             return tensor, elapsed, False
+
+    def get_metadata(self, image_id: str) -> Dict[str, Any]:
+        """Return stored metadata without reading or encoding the image payload."""
+        with self._lock:
+            self._load_gray_unlocked(image_id)
+            return self._metadata_from(self._metadata_path(image_id, self.root))
+
+    def get_sift(
+        self, image_id: str, gray: np.ndarray, params: Dict[str, Any]
+    ) -> Tuple[Dict[str, Any], bool]:
+        """Get or build SIFT keypoints and descriptors for one image."""
+        key = (
+            image_id,
+            params["kernel_size"],
+            params["s"],
+            params["initial_sigma"],
+            params["num_octaves"],
+            params["contrast_threshold"],
+            params["edge_threshold"],
+            params["upsample_2x"],
+            params["max_keypoints"],
+        )
+        with self._lock:
+            cached = self._sift_cache.get(key)
+            if cached is not None:
+                self._sift_cache.move_to_end(key)
+                return cached, True
+
+        # SIFT is CPU-bound; keep it outside the store lock so a second image
+        # can be processed concurrently.
+        result = detect_sift(
+            gray.astype(np.float64) / 255.0,
+            kernel_size=params["kernel_size"],
+            s=params["s"],
+            initial_sigma=params["initial_sigma"],
+            num_octaves=params["num_octaves"],
+            contrast_threshold=params["contrast_threshold"],
+            edge_threshold=params["edge_threshold"],
+            upsample_2x=params["upsample_2x"],
+            max_keypoints=params["max_keypoints"],
+        )
+
+        with self._lock:
+            cached = self._sift_cache.get(key)
+            if cached is not None:
+                self._sift_cache.move_to_end(key)
+                return cached, True
+            self._sift_cache[key] = result
+            while len(self._sift_cache) > SIFT_CACHE_LIMIT:
+                self._sift_cache.popitem(last=False)
+            return result, False
 
     def _payload_unlocked(self, image_id: str) -> Dict[str, Any]:
         metadata = self._metadata_from(self._metadata_path(image_id, self.root))
@@ -276,6 +339,8 @@ class ImageStore:
             self._image_cache.pop(image_id, None)
             for key in [key for key in self._tensor_cache if key[0] == image_id]:
                 self._tensor_cache.pop(key, None)
+            for key in [key for key in self._sift_cache if key[0] == image_id]:
+                self._sift_cache.pop(key, None)
 
     def cleanup(self, keep_id: str | None = None) -> None:
         """Delete images older than seven days and retain at most twenty."""
@@ -300,4 +365,6 @@ class ImageStore:
                 self._image_cache.pop(image_id, None)
                 for key in [key for key in self._tensor_cache if key[0] == image_id]:
                     self._tensor_cache.pop(key, None)
+                for key in [key for key in self._sift_cache if key[0] == image_id]:
+                    self._sift_cache.pop(key, None)
 
