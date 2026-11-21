@@ -18,9 +18,9 @@
 
 <br>
 
-![Hero placeholder](docs/screenshots/01-hero.svg)
+![Image Feature Analysis home screen](docs/screenshots/01-hero.png)
 
-*Figure 1 — Editorial masthead and primary actions. Placeholder until a real screenshot is captured.*
+*Figure 1 — Masthead, workflow steps, and primary actions.*
 
 </div>
 
@@ -79,25 +79,47 @@ The result is a tool that answers a concrete question: *what do the four impleme
 
 ## Screenshots
 
-> The images below are styled placeholders. Replace them with real captures from the app once it is running; see [`docs/screenshots/README.md`](docs/screenshots/README.md).
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/screenshots/02-upload.png" alt="Input image panel with Taj Mahal grayscale preview" width="88%">
+      <br>
+      <em>Figure 2 — Input panel with the uploaded Taj Mahal (<code>CV (7).jpeg</code>, <code>600 × 399 px</code>, grayscale saved).</em>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/screenshots/03-parameters.png" alt="Parameter presets and corner controls" width="88%">
+      <br>
+      <em>Figure 3 — Presets, six grouped corner controls, and the live-update switch.</em>
+    </td>
+  </tr>
+</table>
 
-<p align="center"><img src="docs/screenshots/02-upload.svg" alt="Upload and parameter rail placeholder" width="82%"></p>
-<p align="center"><em>Figure 2 — Upload dropzone and parameter rail.</em></p>
+<p align="center"><img src="docs/screenshots/04-results.png" alt="Four corner detector results on Taj Mahal" width="84%"></p>
+<p align="center"><em>Figure 4 — Four corner detectors on the Taj Mahal (<code>CV (7).jpeg</code>): Scratch Harris (399 corners) vs. OpenCV <code>cornerHarris</code> (380 corners, 95% overlap, ×3.5 speed-up) and Scratch Shi-Tomasi (500 corners) vs. OpenCV <code>goodFeaturesToTrack</code> (500 corners, 92% overlap, ×20.9 speed-up).</em></p>
 
-<p align="center"><img src="docs/screenshots/03-parameters.svg" alt="Parameter presets and controls placeholder" width="82%"></p>
-<p align="center"><em>Figure 3 — Presets, grouped controls, and the live-update switch.</em></p>
+<p align="center"><img src="docs/screenshots/05-timing.png" alt="Execution time comparison chart on a logarithmic scale" width="78%"></p>
+<p align="center"><em>Figure 5 — Execution time comparison chart on a logarithmic scale with an accessible table fallback.</em></p>
 
-<p align="center"><img src="docs/screenshots/04-results.svg" alt="Four result figures placeholder" width="82%"></p>
-<p align="center"><em>Figure 4 — Four captioned result figures.</em></p>
+<p align="center"><img src="docs/screenshots/06-overlay.png" alt="Overlay of all four corner detectors" width="84%"></p>
+<p align="center"><em>Figure 6 — All-method overlay view with detector toggles, colour legend, and dot opacity slider.</em></p>
 
-<p align="center"><img src="docs/screenshots/05-overlay.svg" alt="Overlay and diff comparison placeholder" width="82%"></p>
-<p align="center"><em>Figure 5 — Overlay with method toggles and diff view.</em></p>
+<p align="center"><img src="docs/screenshots/07-diff.png" alt="Scratch versus OpenCV diff view" width="84%"></p>
+<p align="center"><em>Figure 7 — Diff view separating shared corners (4 px radius: 378 Harris, 462 Shi-Tomasi) from implementation-only detections.</em></p>
 
-<p align="center"><img src="docs/screenshots/06-mobile.svg" alt="Mobile layout placeholder" width="52%"></p>
-<p align="center"><em>Figure 6 — Mobile layout, single column.</em></p>
+<p align="center"><img src="docs/screenshots/11-zoom-modal.png" alt="Zoomed modal view on Great Sphinx" width="68%"></p>
+<p align="center"><em>Figure 8 — Zoomed modal inspection on the Great Sphinx (<code>CV (1).jpeg</code>, Scratch Harris, 373 corners).</em></p>
 
-<p align="center"><img src="docs/screenshots/07-sift.svg" alt="SIFT keypoint and match view placeholder" width="82%"></p>
-<p align="center"><em>Figure 7 — SIFT image pair, keypoint figures, and ratio-test matches with RANSAC inliers.</em></p>
+<p align="center"><img src="docs/screenshots/08-sift-keypoints.png" alt="SIFT scale-space keypoints on articulated figurine" width="84%"></p>
+<p align="center"><em>Figure 9 — SIFT scale-space keypoints on two poses of an articulated figurine (<code>CV (3).jpeg</code> and <code>CV (12).jpeg</code>: 190 and 240 keypoints with scale circles and dominant orientations).</em></p>
+
+<p align="center"><img src="docs/screenshots/09-sift-matches-fundamental.png" alt="SIFT matching with NCC and Fundamental RANSAC" width="84%"></p>
+<p align="center"><em>Figure 10 — SIFT matching across illumination and 3-D pose changes (<code>CV (3).jpeg</code> and <code>CV (12).jpeg</code>) using NCC descriptors (ratio 0.75) and Fundamental-matrix RANSAC (24 of 47 inliers, 51%).</em></p>
+
+<p align="center"><img src="docs/screenshots/10-sift-matches-homography.png" alt="SIFT planar object matching in clutter with SSD and Homography RANSAC" width="84%"></p>
+<p align="center"><em>Figure 11 — Planar object recognition under clutter, partial occlusion, scale, and rotation (<code>CV (9).jpeg</code> and <code>CV (10).jpeg</code>) using SSD descriptors (ratio 0.75) and Homography RANSAC (25 of 47 inliers, 53%).</em></p>
+
+<p align="center"><img src="docs/screenshots/12-mobile.png" alt="Responsive single-column mobile layout" width="38%"></p>
+<p align="center"><em>Figure 12 — Responsive single-column mobile layout at 390 px width.</em></p>
 
 ---
 
@@ -197,7 +219,7 @@ Image-Feature-Analysis/
 ├── images/                     Sample input images
 ├── docs/
 │   ├── architecture.svg        Pipeline diagram
-│   └── screenshots/            Placeholder figures
+│   └── screenshots/            Application screenshots
 └── README.md
 ```
 
@@ -467,17 +489,15 @@ Response (abridged):
 
 | Name | Role | Contributions |
 |---|---|---|
-| [Team member 1] | [Role] | [Contributions] |
-| [Team member 2] | [Role] | [Contributions] |
-| [Team member 3] | [Role] | [Contributions] |
+|  |  |  |
+|  |  |  |
+|  |  |  |
+|  |  |  |
 
 ---
 
 ## Acknowledgements
 
-- **Course:** [Course code — Course name]
-- **Instructor:** [Instructor name]
-- **Institution:** [University / Department]
 - **Source notebooks:** [`notebooks/Harris_and_lambda.ipynb`](notebooks/Harris_and_lambda.ipynb) and [`notebooks/Scale_Invariant_Feature_Transform(SIFT).ipynb`](notebooks/Scale_Invariant_Feature_Transform(SIFT).ipynb) — the detector definitions, SIFT pipeline, parameter guides, and comparison structure originate here.
 - **Libraries:** NumPy, OpenCV, FastAPI, Pydantic, React, and Vite.
 - **Interface:** editorial academic design system built with CSS custom properties.
@@ -486,7 +506,7 @@ Response (abridged):
 
 ## License
 
-Released under the [MIT License](LICENSE). Replace the placeholder copyright line in `LICENSE` with the team name before publishing.
+Released under the [MIT License](LICENSE).
 
 ---
 

@@ -480,11 +480,17 @@ main {
   position: sticky;
   top: 84px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: 20px;
   align-self: start;
   max-height: calc(100vh - 100px);
   overflow-y: auto;
   padding-right: 4px;
+}
+
+.rail > * {
+  min-width: 0;
 }
 
 .panel {
@@ -496,7 +502,12 @@ main {
 
 .output {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 32px;
+  min-width: 0;
+}
+
+.output > * {
   min-width: 0;
 }
 
@@ -1045,7 +1056,7 @@ input[type="range"] {
   border-left: 1px solid var(--rule);
 }
 
-.segmented button:hover:not(:disabled) {
+.segmented button:hover:not(:disabled):not(.is-active) {
   color: var(--accent);
 }
 
@@ -2772,7 +2783,7 @@ input[type="range"] {
 
 @media (max-width: 900px) {
   .workspace {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .rail {
     position: static;
@@ -2790,17 +2801,17 @@ input[type="range"] {
   .method-grid,
   .method-cards,
   .diff-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .sift-slots {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .sift-arrow {
     display: none;
   }
   .sift-figures,
   .sift-stage-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .sift-stat-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2853,14 +2864,14 @@ input[type="range"] {
     border-bottom: 0;
   }
   .rail {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .rail .panel:first-child {
     grid-row: auto;
   }
   .results-grid,
   .skeleton-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .stat-strip {
     grid-template-columns: 1fr;

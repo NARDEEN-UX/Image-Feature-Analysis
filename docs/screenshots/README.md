@@ -1,31 +1,20 @@
-# Screenshots
+﻿# Screenshots
 
-The files in this folder are **styled placeholders** so the README renders cleanly before real captures exist. They are not final artwork.
+Real captures of the running application using the project's test images, referenced from [`README.md`](../../README.md).
 
-| File | Recommended capture | Suggested size |
+| File | Feature / Content | Source image(s) |
 |---|---|---|
-| `01-hero.svg` | Masthead, step flow, and primary actions | 1600 × 1000 |
-| `02-upload.svg` | Empty state / dropzone and input rail | 1600 × 1000 |
-| `03-parameters.svg` | Parameter panel with presets and live switch | 1600 × 1000 |
-| `04-results.svg` | Four result cards with counts and timings | 1600 × 1000 |
-| `05-overlay.svg` | Overlay view with legend, or diff view | 1600 × 1000 |
-| `06-mobile.svg` | Mobile layout at 390 px | 1000 × 1500 |
-| `07-sift.svg` | SIFT image pair, keypoint figures, and match view | 1600 × 1000 |
+| `01-hero.png` | Masthead, workflow steps, and empty dropzone | — |
+| `02-upload.png` | Input panel with saved grayscale image (`600 × 399 px`) | `CV (7).jpeg` (Taj Mahal) |
+| `03-parameters.png` | Parameter presets, six corner controls, and live-update switch | `CV (7).jpeg` |
+| `04-results.png` | Four corner-detector cards and quantitative comparison summary | `CV (7).jpeg` |
+| `05-timing.png` | Logarithmic execution-time bar chart and table toggle | `CV (7).jpeg` |
+| `06-overlay.png` | All-method overlay view with detector toggles and dot opacity slider | `CV (7).jpeg` |
+| `07-diff.png` | Scratch-vs-OpenCV diff view (4 px matching radius) | `CV (7).jpeg` |
+| `08-sift-keypoints.png` | SIFT scale-space keypoints (`190` and `240`) with scale and orientation | `CV (3).jpeg`, `CV (12).jpeg` |
+| `09-sift-matches-fundamental.png` | SIFT matching across pose and illumination (NCC, Fundamental RANSAC, 24/47 inliers) | `CV (3).jpeg`, `CV (12).jpeg` |
+| `10-sift-matches-homography.png` | SIFT planar object matching in clutter and occlusion (SSD, Homography RANSAC, 25/47 inliers) | `CV (9).jpeg`, `CV (10).jpeg` |
+| `11-zoom-modal.png` | Interactive zoom modal showing Scratch Harris corners (`373`) | `CV (1).jpeg` (Great Sphinx) |
+| `12-mobile.png` | Single-column responsive mobile layout (`390 px` viewport) | `CV (7).jpeg` |
 
-## How to replace them
-
-1. Start the backend and frontend, then run through the workflow so the figures show real data.
-2. Capture each view at the suggested size. Use the browser's device toolbar for the mobile capture.
-3. Export as PNG (or WebP) and keep the same file name, changing the extension to `.png` / `.webp`.
-4. Update the `src` attributes in `../README.md` so they point to the new files.
-5. Optimise the images — aim for under 500 KB each:
-   ```bash
-   npx sharp-cli -i docs/screenshots/01-hero.png -o docs/screenshots/01-hero.png resize 1600
-   # or use pngquant / oxipng
-   ```
-6. For the optional demo animation, record a 10–15 s clip at 1280 × 800 and export a GIF under 5 MB.
-
-## Optional
-
-- `architecture.svg` is the pipeline diagram; edit the SVG directly if the data path changes.
-- Keep the editorial palette (`#faf8f3` paper, `#1e1c18` ink, `#7b2d26` accent) so real screenshots and placeholders blend in before all captures are ready.
+To regenerate them, start the backend and frontend (see **Quick start** in the main README), load the images above, and capture the desktop views at 1440 px width and the mobile view at 390 px width.
