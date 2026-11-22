@@ -632,6 +632,8 @@ main {
 .corner-image canvas {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
 }
 
@@ -2433,6 +2435,70 @@ input[type="range"] {
   gap: 10px;
 }
 
+.sift-color-controls {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.sift-control-label {
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.segmented-compact button {
+  padding: 5px 8px;
+  font-size: 0.62rem;
+  letter-spacing: 0.04em;
+}
+
+.sift-lines {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.7rem;
+  color: var(--ink-2);
+}
+
+.sift-lines input {
+  width: 62px;
+  padding: 5px 7px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 3px;
+  background: #ffffff;
+  font: inherit;
+  font-size: 0.7rem;
+  color: var(--ink);
+}
+
+.sift-match-caption {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--ink-2);
+}
+
+.sift-match-caption strong {
+  color: var(--ink);
+  font-family: var(--mono);
+  font-weight: 600;
+}
+
+.sift-keypoint-wrap {
+  display: grid;
+  gap: 10px;
+}
+
+.param-hint {
+  margin: -2px 0 6px;
+  font-size: 0.66rem;
+  line-height: 1.4;
+  color: var(--ink-3);
+}
+
 .check-row {
   display: inline-flex;
   align-items: center;
@@ -2503,6 +2569,8 @@ input[type="range"] {
 .match-canvas canvas {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
 }
 
@@ -2529,16 +2597,42 @@ input[type="range"] {
 }
 
 .legend-inlier {
-  background: var(--accent);
+  background: #0f9fb0;
 }
 
 .legend-outlier {
-  background: var(--ink-3);
+  background: #9aa3aa;
 }
 
 .sift-legend-note {
   color: var(--ink-3);
   font-style: italic;
+}
+
+.sift-gradient-legend {
+  align-items: flex-end;
+}
+
+.legend-gradient {
+  display: inline-grid;
+  gap: 3px;
+  min-width: 180px;
+}
+
+.legend-gradient-bar {
+  display: block;
+  height: 8px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 2px;
+}
+
+.legend-gradient-labels {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  color: var(--ink-3);
 }
 
 .sift-note {

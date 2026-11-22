@@ -154,6 +154,24 @@ export const STRINGS = {
     keypoints: 'Keypoints',
     matches: 'Matches',
     showOutliers: 'Show outliers',
+    colorBy: 'Colour by',
+    maxLines: 'Max lines',
+    maxLinesHint: '0 = all',
+    rawKeypoints: 'raw',
+    medianRatio: 'median ratio',
+    medianError: 'median error',
+    errorUnavailable: 'Enable homography or fundamental RANSAC to colour by geometric error.',
+    qualityNote: 'Green = distinctive (low ratio), red = ambiguous (near 1). Outliers stay grey dashed.',
+    errorNote: 'Green = low residual, red = at the RANSAC tolerance. Outliers stay grey dashed.',
+    distinctNote: 'One colour per match, as in the notebook figure; colour carries no quality meaning.',
+    responseNote: 'Low → high response, normalised per image.',
+    scaleNote: 'Small → large keypoint scale, normalised per image.',
+    orientationNote: 'Hue follows the keypoint orientation.',
+    keypointFilter: 'Keypoint filtering',
+    filterTopN: 'Top-N',
+    filterThreshold: 'Threshold + NMS',
+    filterTopNInfo: 'Keep the N strongest responses. This is the notebook top_n branch.',
+    filterThresholdInfo: 'Keep responses above the contrast threshold, then suppress neighbours inside the radius. This is the notebook threshold_suppression branch. It can be much denser and slower than Top-N; raise the radius or contrast threshold to tame it.',
     summaryHeading: 'Matching summary',
     summaryNote: 'Detection, descriptor matching, and geometric verification.',
     keypointsA: 'Keypoints A',
@@ -461,7 +479,9 @@ export const SIFT_DEFAULT_PARAMS = {
   contrast_threshold: 0.03,
   edge_threshold: 10,
   upsample_2x: false,
+  keypoint_filter: 'top_n',
   max_keypoints: 200,
+  suppression_radius: 5,
   ratio_threshold: 0.8,
   matcher: 'ssd',
   ransac_method: 'fundamental',
@@ -504,7 +524,7 @@ export const SIFT_PARAMS = [
     max: 0.2,
     step: 0.001,
     group: 'core',
-    info: 'Minimum refined DoG response. Raise it to discard weak, noisy keypoints.',
+    info: 'Minimum refined DoG response. Raise it to discard weak, noisy keypoints. In Threshold + NMS mode it is also the post-filter response floor.',
   },
   {
     key: 'max_keypoints',
@@ -513,7 +533,18 @@ export const SIFT_PARAMS = [
     max: 1000,
     step: 10,
     group: 'core',
-    info: 'Keep only the strongest keypoints before orientation assignment. Matching then uses their descriptors.',
+    filterMode: 'top_n',
+    info: 'Top-N only. Keep only the strongest keypoints before orientation assignment. Matching then uses their descriptors.',
+  },
+  {
+    key: 'suppression_radius',
+    label: 'Suppression radius',
+    min: 1,
+    max: 50,
+    step: 1,
+    group: 'core',
+    filterMode: 'threshold_suppression',
+    info: 'After the contrast floor, keep the strongest keypoint in each neighbourhood of this radius (pixels). Larger values give fewer, better-spaced keypoints.',
   },
   {
     key: 'ratio_threshold',
@@ -610,7 +641,9 @@ export const SIFT_GUIDE = `
 | Octaves | 2 – 4 | 3 |
 | Contrast threshold | 0.01 – 0.08 | 0.03 |
 | Edge threshold | 5 – 15 | 10 |
-| Max keypoints | 100 – 500 | 200 |
+| Keypoint filter | Top-N / Threshold + NMS | Top-N |
+| Max keypoints (Top-N) | 100 – 500 | 200 |
+| Suppression radius | 3 – 15 px | 5 |
 | Ratio threshold | 0.7 – 0.9 | 0.8 |
 | RANSAC threshold | 2 – 8 px | 4 |
 
@@ -624,11 +657,16 @@ export const SIFT_GUIDE = `
 
 **Initial sigma.** The blur assumed for the first level. 1.6 is the classic SIFT choice; 1.0 is sharper and produces more high-frequency keypoints. The first blur is computed as √(σ² − 0.5²), so values below 0.5 are clamped internally.
 
-**Contrast threshold.** The minimum refined DoG response. Raise it when flat regions produce clutter; lower it when real features disappear. This is the first control to try if an image has too few keypoints.
+**Contrast threshold.** The minimum refined DoG response. Raise it when flat regions produce clutter; lower it when real features disappear. This is the first control to try if an image has too few keypoints. In Threshold + NMS mode the same value is also the post-filter response floor.
 
 **Edge threshold.** SIFT rejects a keypoint when the ratio trace(H)² / det(H) is too large, which means the response is edge-like. Higher values are more permissive and keep more edge points; lower values keep only blob-like corners.
 
-**Max keypoints.** The strongest keypoints are kept before orientation assignment. A keypoint can produce more than one orientation, so the final count can exceed this limit slightly.
+**Keypoint filter.** The notebook offers two substitutes, not a combination:
+
+- **Top-N** sorts by response and keeps the strongest *N* keypoints. The final oriented count can be slightly larger because a keypoint may produce more than one orientation.
+- **Threshold + NMS** keeps every keypoint whose response is at least the contrast threshold, then suppresses neighbours inside the suppression radius. It adapts to image content instead of a fixed budget, but can return many more keypoints and is slower.
+
+**Suppression radius.** Used only by Threshold + NMS. The strongest response wins each neighbourhood, so larger radii produce fewer, better-spaced keypoints. Raise it if the threshold mode is too dense or slow.
 
 **Ratio threshold.** The nearest descriptor must be closer than this fraction of the second nearest. Lower values are stricter and produce fewer but more distinctive matches. 0.75–0.8 is the usual range.
 
@@ -636,11 +674,13 @@ export const SIFT_GUIDE = `
 
 **RANSAC.** Homography assumes a planar scene or a pure camera rotation. Fundamental works for general 3-D scenes and requires at least eight matches. RANSAC threshold is the pixel tolerance; min inliers is the acceptance floor.
 
+**Reading the colours.** The match view can colour lines by inlier/outlier, by Lowe ratio (green = distinctive, red = ambiguous), by geometric residual (green = low error, red = near the RANSAC tolerance), or by a distinct hue per match. Keypoints can be uniform, or coloured by response, scale, or orientation. The legend under each figure states the encoding and its range.
+
 **Quick tuning recipe**
 1. Start with the defaults and two views of the same scene.
 2. No keypoints? Lower the contrast threshold, then add an octave.
-3. Too many weak keypoints? Raise the contrast threshold or lower max keypoints.
-4. Matches look random? Lower the ratio threshold to 0.75 and try NCC.
+3. Too many weak keypoints? Raise the contrast threshold, or switch from Top-N to Threshold + NMS and increase the suppression radius.
+4. Matches look random? Lower the ratio threshold to 0.75 and try NCC, then read the quality colours to see whether the weak matches survive.
 5. Matches are plausible but RANSAC rejects them? Raise the RANSAC threshold, or switch between homography and fundamental.
 6. Everything is slow? Use the Fast preset: fewer octaves, fewer scales, and a smaller kernel.
 `

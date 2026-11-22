@@ -49,7 +49,13 @@ export function SiftParameterPanel({
   onRun,
   loading,
 }) {
-  const core = SIFT_PARAMS.filter((param) => param.group === 'core')
+  const core = SIFT_PARAMS.filter(
+    (param) => param.group === 'core' && !param.filterMode,
+  )
+  const limit = SIFT_PARAMS.filter(
+    (param) =>
+      param.group === 'core' && param.filterMode === values.keypoint_filter,
+  )
   const advanced = SIFT_PARAMS.filter(
     (param) =>
       param.group === 'advanced' &&
@@ -73,6 +79,40 @@ export function SiftParameterPanel({
 
       <div className="param-group">
         {core.map((param) => (
+          <ParamSlider
+            key={param.key}
+            param={param}
+            value={values[param.key]}
+            defaultValue={SIFT_DEFAULT_PARAMS[param.key]}
+            onChange={onChange}
+            idPrefix="sift-param"
+          />
+        ))}
+      </div>
+
+      <div className="param-divider">
+        <span>{STRINGS.sift.keypointFilter}</span>
+      </div>
+
+      <Segmented
+        label="Filter mode"
+        value={values.keypoint_filter}
+        info="The notebook offers two substitutes: Top-N keeps a fixed budget of strongest responses; Threshold + NMS keeps everything above the contrast threshold and suppresses nearby duplicates."
+        options={[
+          ['top_n', STRINGS.sift.filterTopN],
+          ['threshold_suppression', STRINGS.sift.filterThreshold],
+        ]}
+        onChange={(key) => onChange('keypoint_filter', key)}
+      />
+
+      <p className="param-hint">
+        {values.keypoint_filter === 'top_n'
+          ? STRINGS.sift.filterTopNInfo
+          : STRINGS.sift.filterThresholdInfo}
+      </p>
+
+      <div className="param-group">
+        {limit.map((param) => (
           <ParamSlider
             key={param.key}
             param={param}

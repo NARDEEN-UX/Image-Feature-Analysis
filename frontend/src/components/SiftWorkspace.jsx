@@ -6,10 +6,20 @@ import {
   STRINGS,
 } from '../constants/strings'
 import { useDebouncedSift } from '../hooks/useDebouncedSift'
-import { formatMs, formatPercent } from '../utils/format'
+import { formatCount, formatMs, formatPercent } from '../utils/format'
+import {
+  ERROR_GRADIENT,
+  KEYPOINT_COLOR_MODES,
+  MATCH_COLOR_MODES,
+  ORIENTATION_GRADIENT,
+  QUALITY_GRADIENT,
+  RESPONSE_GRADIENT,
+  SCALE_GRADIENT,
+} from '../utils/siftColors'
 import { ErrorBanner } from './ErrorBanner'
 import { Icon } from './Icon'
 import { SiftKeypointCanvas, SiftMatchCanvas } from './SiftCanvas'
+import { GradientLegend, SwatchLegend } from './SiftColorLegend'
 import { SiftParameterPanel } from './SiftParameterPanel'
 
 function SiftSlot({
@@ -97,6 +107,16 @@ function SiftEmpty({ children }) {
   return <p className="sift-empty">{children}</p>
 }
 
+function median(values) {
+  const finite = values.filter(Number.isFinite)
+  if (!finite.length) return null
+  const sorted = [...finite].sort((a, b) => a - b)
+  const middle = Math.floor(sorted.length / 2)
+  return sorted.length % 2
+    ? sorted[middle]
+    : (sorted[middle - 1] + sorted[middle]) / 2
+}
+
 function SiftResults({
   results,
   imageA,
@@ -105,6 +125,12 @@ function SiftResults({
   setView,
   showOutliers,
   setShowOutliers,
+  matchColorMode,
+  setMatchColorMode,
+  keypointColorMode,
+  setKeypointColorMode,
+  maxLines,
+  setMaxLines,
   onExport,
 }) {
   const inlierCount = results.inlier_count
@@ -112,6 +138,24 @@ function SiftResults({
   const hasMatches = results.matches.length > 0
   const hasKeypoints =
     results.image_a.keypoint_count > 0 || results.image_b.keypoint_count > 0
+  const hasError =
+    results.ransac_method !== 'none' &&
+    inlierCount > 0 &&
+    results.matches.some((match) => Number.isFinite(match.error))
+  const errorMax = Number(results.parameters?.ransac_threshold) || 4
+  const medianRatio = median(results.matches.map((match) => match.ratio))
+  const medianError = median(
+    results.matches.filter((match) => match.inlier).map((match) => match.error),
+  )
+  const visibleMatchCount = showOutliers ? results.matches.length : inlierCount
+  const filterLabel =
+    results.parameters?.keypoint_filter === 'threshold_suppression'
+      ? STRINGS.sift.filterThreshold
+      : STRINGS.sift.filterTopN
+
+  useEffect(() => {
+    if (!hasError && matchColorMode === 'error') setMatchColorMode('inlier')
+  }, [hasError, matchColorMode, setMatchColorMode])
 
   return (
     <div className="sift-results-body">
@@ -157,6 +201,44 @@ function SiftResults({
             {STRINGS.sift.matches}
           </button>
         </div>
+
+        <div className="sift-color-controls">
+          <span className="sift-control-label">{STRINGS.sift.colorBy}</span>
+          <div
+            className="segmented segmented-compact"
+            role="group"
+            aria-label={STRINGS.sift.colorBy}
+          >
+            {(view === 'matches' ? MATCH_COLOR_MODES : KEYPOINT_COLOR_MODES).map(
+              (mode) => {
+                const active =
+                  view === 'matches'
+                    ? matchColorMode === mode.key
+                    : keypointColorMode === mode.key
+                const disabled =
+                  view === 'matches' && mode.key === 'error' && !hasError
+                return (
+                  <button
+                    key={mode.key}
+                    type="button"
+                    className={active ? 'is-active' : ''}
+                    disabled={disabled}
+                    title={disabled ? STRINGS.sift.errorUnavailable : undefined}
+                    aria-pressed={active}
+                    onClick={() =>
+                      view === 'matches'
+                        ? setMatchColorMode(mode.key)
+                        : setKeypointColorMode(mode.key)
+                    }
+                  >
+                    {mode.label}
+                  </button>
+                )
+              },
+            )}
+          </div>
+        </div>
+
         <div className="sift-view-actions">
           {view === 'matches' && (
             <label className="check-row">
@@ -166,6 +248,27 @@ function SiftResults({
                 onChange={(event) => setShowOutliers(event.target.checked)}
               />
               {STRINGS.sift.showOutliers}
+            </label>
+          )}
+          {view === 'matches' && (
+            <label className="sift-lines" title={STRINGS.sift.maxLinesHint}>
+              {STRINGS.sift.maxLines}
+              <input
+                type="number"
+                min={0}
+                max={500}
+                step={10}
+                value={maxLines}
+                onChange={(event) => {
+                  const next = Number(event.target.value)
+                  setMaxLines(
+                    Number.isFinite(next)
+                      ? Math.max(0, Math.min(500, Math.round(next)))
+                      : 0,
+                  )
+                }}
+                aria-label={STRINGS.sift.maxLines}
+              />
             </label>
           )}
           <button type="button" className="btn btn-secondary btn-sm" onClick={onExport}>
@@ -179,36 +282,104 @@ function SiftResults({
         !hasKeypoints ? (
           <SiftEmpty>{STRINGS.sift.noKeypoints}</SiftEmpty>
         ) : (
-          <div className="sift-figures">
-            {[
-              ['A', results.image_a, imageA],
-              ['B', results.image_b, imageB],
-            ].map(([label, result, image]) => (
-              <figure className="sift-figure" key={label}>
-                <SiftKeypointCanvas
-                  src={imageUrl(image.image_base64)}
-                  width={result.width}
-                  height={result.height}
-                  keypoints={result.keypoints}
-                  color={label === 'A' ? '#0f9fb0' : '#ff8a3d'}
-                />
-                <figcaption>
-                  <span>
-                    {label} · {result.filename}
-                  </span>
-                  <span>
-                    {result.keypoint_count} {STRINGS.sift.keypoints.toLowerCase()} ·{' '}
-                    {result.cached ? STRINGS.sift.cached : STRINGS.sift.rebuilt}
-                  </span>
-                </figcaption>
-              </figure>
-            ))}
+          <div className="sift-keypoint-wrap">
+            <div className="sift-figures">
+              {[
+                ['A', results.image_a, imageA],
+                ['B', results.image_b, imageB],
+              ].map(([label, result, image]) => (
+                <figure className="sift-figure" key={label}>
+                  <SiftKeypointCanvas
+                    src={imageUrl(image.image_base64)}
+                    width={result.width}
+                    height={result.height}
+                    keypoints={result.keypoints}
+                    color={label === 'A' ? '#0f9fb0' : '#ff8a3d'}
+                    colorMode={keypointColorMode}
+                  />
+                  <figcaption>
+                    <span>
+                      {label} · {result.filename}
+                    </span>
+                    <span>
+                      {formatCount(result.keypoint_count)}{' '}
+                      {STRINGS.sift.keypoints.toLowerCase()}
+                      {result.raw_keypoint_count > result.keypoint_count
+                        ? ` · ${formatCount(result.raw_keypoint_count)} ${STRINGS.sift.rawKeypoints}`
+                        : ''}
+                      {' · '}
+                      {result.cached ? STRINGS.sift.cached : STRINGS.sift.rebuilt}
+                    </span>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+            {keypointColorMode === 'uniform' ? (
+              <SwatchLegend
+                items={[
+                  { color: '#0f9fb0', label: STRINGS.sift.imageA },
+                  { color: '#ff8a3d', label: STRINGS.sift.imageB },
+                ]}
+              />
+            ) : keypointColorMode === 'response' ? (
+              <GradientLegend
+                gradient={RESPONSE_GRADIENT}
+                left="low"
+                right="high"
+                note={STRINGS.sift.responseNote}
+              />
+            ) : keypointColorMode === 'scale' ? (
+              <GradientLegend
+                gradient={SCALE_GRADIENT}
+                left="small"
+                right="large"
+                note={STRINGS.sift.scaleNote}
+              />
+            ) : (
+              <GradientLegend
+                gradient={ORIENTATION_GRADIENT}
+                left="0°"
+                right="360°"
+                note={STRINGS.sift.orientationNote}
+              />
+            )}
           </div>
         )
       ) : !hasMatches ? (
         <SiftEmpty>{STRINGS.sift.noMatches}</SiftEmpty>
       ) : (
         <div className="sift-match-wrap">
+          <p className="sift-match-caption">
+            <strong>{results.candidate_count}</strong>{' '}
+            {STRINGS.sift.candidates.toLowerCase()}
+            {results.ransac_method === 'none' ? (
+              <> · RANSAC off</>
+            ) : (
+              <>
+                {' → '}
+                <strong>{inlierCount}</strong> {STRINGS.sift.inliers} (
+                {formatPercent(results.inlier_ratio * 100)})
+              </>
+            )}
+            {medianRatio !== null && (
+              <span>
+                {' '}
+                · {STRINGS.sift.medianRatio} {medianRatio.toFixed(2)}
+              </span>
+            )}
+            {medianError !== null && (
+              <span>
+                {' '}
+                · {STRINGS.sift.medianError} {medianError.toFixed(1)} px
+              </span>
+            )}
+            {maxLines > 0 && (
+              <span>
+                {' '}
+                · showing {Math.min(maxLines, visibleMatchCount)}
+              </span>
+            )}
+          </p>
           <SiftMatchCanvas
             srcA={imageUrl(imageA.image_base64)}
             srcB={imageUrl(imageB.image_base64)}
@@ -218,20 +389,48 @@ function SiftResults({
             heightB={results.image_b.height}
             matches={results.matches}
             showOutliers={showOutliers}
+            colorMode={matchColorMode}
+            maxLines={maxLines}
+            errorMax={errorMax}
           />
-          <div className="sift-legend">
-            <span>
-              <i className="legend-dot legend-inlier" />
-              {STRINGS.sift.legendInlier} · {inlierCount}
-            </span>
-            <span>
-              <i className="legend-dot legend-outlier" />
-              {STRINGS.sift.legendOutlier} · {outlierCount}
-            </span>
-            {results.ransac_method === 'none' && (
-              <span className="sift-legend-note">RANSAC disabled</span>
-            )}
-          </div>
+          {matchColorMode === 'inlier' && (
+            <div className="sift-legend">
+              <span>
+                <i className="legend-dot legend-inlier" />
+                {STRINGS.sift.legendInlier} · {inlierCount}
+              </span>
+              {showOutliers && (
+                <span>
+                  <i className="legend-dot legend-outlier" />
+                  {STRINGS.sift.legendOutlier} · {outlierCount}
+                </span>
+              )}
+              {results.ransac_method === 'none' && (
+                <span className="sift-legend-note">RANSAC disabled</span>
+              )}
+            </div>
+          )}
+          {matchColorMode === 'quality' && (
+            <GradientLegend
+              gradient={QUALITY_GRADIENT}
+              left="ratio 0.50"
+              right="ratio 1.00"
+              note={STRINGS.sift.qualityNote}
+            />
+          )}
+          {matchColorMode === 'error' && hasError && (
+            <GradientLegend
+              gradient={ERROR_GRADIENT}
+              left="0 px"
+              right={`${errorMax.toFixed(1)} px`}
+              note={STRINGS.sift.errorNote}
+            />
+          )}
+          {matchColorMode === 'distinct' && (
+            <div className="sift-legend">
+              <span className="sift-legend-note">{STRINGS.sift.distinctNote}</span>
+            </div>
+          )}
           {inlierCount === 0 && <p className="sift-note">{STRINGS.sift.noInliers}</p>}
         </div>
       )}
@@ -256,6 +455,7 @@ function SiftResults({
               {results.image_b.keypoint_count} · {formatMs(results.image_b.time_ms)}
             </td>
             <td>
+              {filterLabel} ·{' '}
               {results.image_a.cached && results.image_b.cached
                 ? STRINGS.sift.cached
                 : STRINGS.sift.rebuilt}
@@ -276,8 +476,9 @@ function SiftResults({
           <tr>
             <th scope="row">{STRINGS.sift.ransac}</th>
             <td colSpan={2}>
-              {results.ransac_method} · {inlierCount} {STRINGS.sift.inliers.toLowerCase()} ·{' '}
-              {formatPercent(results.inlier_ratio * 100)}
+              {results.ransac_method === 'none'
+                ? 'RANSAC off · all matches kept'
+                : `${results.ransac_method} · ${inlierCount} ${STRINGS.sift.inliers} · ${formatPercent(results.inlier_ratio * 100)}`}
             </td>
             <td>{formatMs(results.timings.ransac_ms)}</td>
           </tr>
@@ -305,6 +506,9 @@ export function SiftWorkspace({
   const [pending, setPending] = useState(false)
   const [view, setView] = useState('matches')
   const [showOutliers, setShowOutliers] = useState(true)
+  const [matchColorMode, setMatchColorMode] = useState('inlier')
+  const [keypointColorMode, setKeypointColorMode] = useState('uniform')
+  const [maxLines, setMaxLines] = useState(0)
   const [uploading, setUploading] = useState('')
   const [loadingSlots, setLoadingSlots] = useState({ a: false, b: false })
   const fileInputRef = useRef(null)
@@ -578,6 +782,12 @@ export function SiftWorkspace({
                       setView={setView}
                       showOutliers={showOutliers}
                       setShowOutliers={setShowOutliers}
+                      matchColorMode={matchColorMode}
+                      setMatchColorMode={setMatchColorMode}
+                      keypointColorMode={keypointColorMode}
+                      setKeypointColorMode={setKeypointColorMode}
+                      maxLines={maxLines}
+                      setMaxLines={setMaxLines}
                       onExport={handleExport}
                     />
                   )}
