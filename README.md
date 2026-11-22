@@ -67,7 +67,7 @@ The result is a tool that answers a concrete question: *what do the four impleme
 
 - **Four detectors, one image.** Scratch Harris, OpenCV Harris, scratch Shi-Tomasi, and OpenCV goodFeaturesToTrack.
 - **SIFT across two views.** Scale-space keypoints, orientation histograms, 128-D descriptors, SSD/NCC matching, Lowe's ratio test, and homography or fundamental RANSAC.
-- **Live parameter tuning.** Six corner controls and thirteen SIFT controls, with presets, number inputs, and per-parameter reset.
+- **Live parameter tuning.** Six corner controls and fifteen SIFT controls, with presets, number inputs, and per-parameter reset.
 - **Three comparison views.** Side-by-side grid, all-method overlay with a colour legend, and a scratch-vs-OpenCV diff.
 - **Quantitative summary.** Corner counts, call time, NMS time, total time, speed-up, and overlap with the scratch reference.
 - **Figure-style charts.** Log or linear scale, gridlines, and an accessible table fallback.
@@ -163,10 +163,11 @@ SIFT is implemented from scratch in `backend/app/sift.py`; OpenCV is used only f
 1. **Gaussian scale space.** Build `S + 3` blurred levels per octave. The first level is blurred to `initial_sigma`, and each subsequent level uses `k = 2^(1/S)`.
 2. **Difference of Gaussians.** Subtract adjacent levels. A pixel becomes an extremum candidate only when it is a strict maximum or minimum in its 3×3×3 neighbourhood.
 3. **Localisation.** Fit a 3-D quadratic to refine position and scale. Reject low-contrast candidates with the contrast threshold and edge-like candidates with the Hessian trace/determinant test.
-4. **Orientation.** Build a 36-bin gradient histogram over a `1.5σ` window. Peaks above 80% of the maximum create additional orientation copies.
-5. **Descriptor.** Sample a rotated 4×4 grid of 8-bin gradient histograms, weight with a Gaussian, L2-normalise, clip at 0.2, and normalise again for a 128-D vector.
-6. **Matching.** SSD or NCC finds the nearest and second-nearest descriptors. Lowe's ratio test keeps a candidate only when `d1 / d2 < ratio_threshold`.
-7. **Geometric verification.** Homography or fundamental RANSAC removes inconsistent pairs. A model is accepted only when it has at least `min_inliers` inliers.
+4. **Keypoint filtering.** Apply exactly one of the notebook's branches: **Top-N** keeps the strongest `N` responses, while **Threshold + NMS** keeps responses above the contrast threshold and suppresses neighbours inside the suppression radius.
+5. **Orientation.** Build a 36-bin gradient histogram over a `1.5σ` window. Peaks above 80% of the maximum create additional orientation copies.
+6. **Descriptor.** Sample a rotated 4×4 grid of 8-bin gradient histograms, weight with a Gaussian, L2-normalise, clip at 0.2, and normalise again for a 128-D vector.
+7. **Matching.** SSD or NCC finds the nearest and second-nearest descriptors. Lowe's ratio test keeps a candidate only when `d1 / d2 < ratio_threshold`; each surviving match carries its ratio and descriptor distance.
+8. **Geometric verification.** Homography or fundamental RANSAC removes inconsistent pairs and reports each match's residual in pixels. A model is accepted only when it has at least `min_inliers` inliers.
 
 ```
 D(x, y, σ) = L(x, y, kσ) − L(x, y, σ)
@@ -299,8 +300,9 @@ Use the zoom button on a card for a larger view, or export the current results a
 The **SIFT & feature matching** section takes a pair of images:
 
 - **Image A / Image B** — select two saved images, upload either slot, or reuse the current corner image.
-- **Keypoints** — inspect the detected scale-space keypoints, their size, and orientation.
-- **Matches** — see ratio-test candidates and RANSAC inliers; outliers can be hidden.
+- **Keypoint filtering** — choose either **Top-N** (a fixed budget of strongest responses) or **Threshold + NMS** (contrast floor plus radius suppression), matching the notebook's two substitute branches.
+- **Keypoints** — inspect the detected scale-space keypoints, their size, and orientation; colour them by response, scale, or orientation.
+- **Matches** — see ratio-test candidates and RANSAC inliers; outliers can be hidden. Colour lines by inlier/outlier, Lowe ratio, geometric residual, or the notebook's distinct-hue look, and cap the number of drawn lines.
 - **Summary** — keypoint counts, candidate count, inlier count and ratio, plus detection, matching, and RANSAC timings.
 - **Export matches** — download the full response as JSON.
 
@@ -369,7 +371,9 @@ Request body:
   "contrast_threshold": 0.03,
   "edge_threshold": 10.0,
   "upsample_2x": false,
+  "keypoint_filter": "top_n",
   "max_keypoints": 200,
+  "suppression_radius": 5,
   "ratio_threshold": 0.8,
   "matcher": "ssd",
   "ransac_method": "fundamental",
@@ -389,23 +393,24 @@ Response (abridged):
     "height": 400,
     "keypoints": [{ "x": 0.0, "y": 0.0, "scale": 2.0, "orientation": 0.0, "response": 0.0, "octave": 0, "level": 0 }],
     "keypoint_count": 200,
+    "raw_keypoint_count": 1240,
     "time_ms": 0.0,
     "cached": false
   },
-  "image_b": { "keypoint_count": 180, "time_ms": 0.0, "cached": false },
+  "image_b": { "keypoint_count": 180, "raw_keypoint_count": 980, "time_ms": 0.0, "cached": false },
   "matcher": "ssd",
   "ransac_method": "fundamental",
   "candidate_count": 42,
   "inlier_count": 31,
   "inlier_ratio": 0.738,
-  "matches": [{ "index_a": 0, "index_b": 0, "x1": 0.0, "y1": 0.0, "x2": 0.0, "y2": 0.0, "inlier": true }],
+  "matches": [{ "index_a": 0, "index_b": 0, "x1": 0.0, "y1": 0.0, "x2": 0.0, "y2": 0.0, "inlier": true, "ratio": 0.62, "distance": 118.4, "error": 1.7 }],
   "descriptor_dimension": 128,
   "timings": { "detect_a_ms": 0.0, "detect_b_ms": 0.0, "match_ms": 0.0, "ransac_ms": 0.0, "total_ms": 0.0 },
   "parameters": {}
 }
 ```
 
-`kernel_size` must be one of 3, 5, 7, 9, 11, 13, or 15. `matcher` is `ssd` or `ncc`; `ransac_method` is `none`, `homography`, or `fundamental`.
+`kernel_size` must be one of 3, 5, 7, 9, 11, 13, or 15. `keypoint_filter` is `top_n` or `threshold_suppression`; `max_keypoints` is used only by Top-N and `suppression_radius` only by Threshold + NMS. `matcher` is `ssd` or `ncc`; `ransac_method` is `none`, `homography`, or `fundamental`. Each match reports its Lowe `ratio`, descriptor `distance`, and geometric `error` in pixels (`null` when RANSAC is off).
 
 ---
 
@@ -436,9 +441,11 @@ Response (abridged):
 | Scales per octave | 2–5 | 3 | More levels give denser scale coverage |
 | Octaves | 2–4 | 3 | Each octave halves the image |
 | Initial sigma | 1.0–2.0 | 1.6 | Assumed blur of the first level |
-| Contrast threshold | 0.01–0.08 | 0.03 | Minimum refined DoG response |
+| Contrast threshold | 0.01–0.08 | 0.03 | Minimum refined DoG response; also the Threshold + NMS floor |
 | Edge threshold | 5–15 | 10 | Higher values keep more edge-like keypoints |
-| Max keypoints | 100–500 | 200 | Strongest keypoints before orientation assignment |
+| Keypoint filter | Top-N / Threshold + NMS | Top-N | Two substitutes, never combined |
+| Max keypoints (Top-N) | 100–500 | 200 | Strongest keypoints before orientation assignment |
+| Suppression radius | 3–15 px | 5 | Threshold + NMS neighbourhood radius |
 | Ratio threshold | 0.7–0.9 | 0.8 | Lowe ratio test; lower is stricter |
 | Matcher | SSD / NCC | SSD | NCC is less sensitive to brightness changes |
 | RANSAC model | None / H / F | Fundamental | Fundamental needs at least eight matches |
@@ -449,8 +456,8 @@ Response (abridged):
 
 1. Start with **Fast** or **Default** and two views of the same scene.
 2. No keypoints? Lower the contrast threshold, then add an octave.
-3. Too many weak keypoints? Raise the contrast threshold or lower max keypoints.
-4. Matches look random? Lower the ratio threshold to 0.75 and try NCC.
+3. Too many weak keypoints? Raise the contrast threshold, or switch to Threshold + NMS and increase the suppression radius.
+4. Matches look random? Lower the ratio threshold to 0.75 and try NCC, then use the quality colouring to see which matches are weak.
 5. RANSAC rejects plausible matches? Raise the RANSAC threshold, or switch between homography and fundamental.
 6. Too slow? Use the Fast preset: fewer octaves, fewer scales, and a smaller kernel.
 
@@ -461,7 +468,7 @@ Response (abridged):
 - Uploads are limited to 10 MB and downscaled to 600 px on the longest side.
 - The backend keeps bounded LRU caches for decoded images (8), structure tensors (12), and SIFT detections (6).
 - The tensor cache is keyed by `(image_id, block_size, sobel_size)`. Changing only `k`, threshold, NMS window, or max corners does not repeat convolution.
-- The SIFT cache is keyed by image plus detection settings. Changing the matcher, ratio threshold, or RANSAC settings reuses the keypoints and descriptors.
+- The SIFT cache is keyed by image plus detection settings, including `keypoint_filter`, `max_keypoints`, and `suppression_radius`. Changing the matcher, ratio threshold, or RANSAC settings reuses the keypoints and descriptors.
 - Tensor and SIFT computation run outside the store lock, so concurrent requests are not serialised.
 - Images older than seven days are removed, and at most twenty images are retained.
 - The scratch implementations are intentionally slower: convolution, NMS, scale-space construction, and descriptor sampling are Python/NumPy loops. The speed-up and timing figures quantify exactly that cost.
@@ -481,7 +488,7 @@ Response (abridged):
 | SIFT finds no keypoints | Contrast threshold too high, or too few octaves | Lower the contrast threshold and add an octave |
 | SIFT matches look random | Ratio threshold too loose, or repeated texture | Lower the ratio threshold, try NCC, or use a more distinctive pair |
 | RANSAC rejects every match | Threshold too small, or the pair has no consistent geometry | Raise the RANSAC threshold, switch models, or lower min inliers |
-| SIFT is slow | Many octaves/scales on a large image | Use the Fast preset, turn off live update, or lower max keypoints |
+| SIFT is slow | Many octaves/scales on a large image | Use the Fast preset, turn off live update, lower max keypoints, or raise the suppression radius |
 
 ---
 

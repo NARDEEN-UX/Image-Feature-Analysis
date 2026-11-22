@@ -1,6 +1,6 @@
 # Project Progress
 
-_Last updated: 2026-11-21_
+_Last updated: 2026-11-22_
 
 This checklist tracks the current state of the Image Feature Analysis project. It covers the corner-detection study, the SIFT study, the interface, verification, documentation, and the remaining submission work.
 
@@ -25,12 +25,17 @@ This checklist tracks the current state of the Image Feature Analysis project. I
 - [x] Add 36-bin orientation histograms and secondary-orientation copies.
 - [x] Add rotated 4×4×8 gradient-histogram descriptors (128-D, L2-normalised, clipped at 0.2).
 - [x] Add SSD and NCC nearest-neighbour matching with Lowe's ratio test.
+- [x] Restore the notebook's two substitute keypoint filters: Top-N and Threshold + NMS.
+- [x] Return per-match Lowe ratio, descriptor distance, and geometric residual (Sampson or reprojection error).
 - [x] Add homography and fundamental RANSAC with threshold and minimum-inlier controls.
 - [x] Return zero accepted inliers when the RANSAC model falls below `min_inliers`.
 - [x] Cache SIFT detections per image plus detection parameters.
 - [x] Add `POST /api/sift/match` with validated request and response models.
 - [x] Add image-pair selection, upload, saved-image selection, and current-image reuse.
 - [x] Add keypoint and match canvases with letterbox-aware drawing.
+- [x] Add performance colour modes: inlier/outlier, Lowe ratio, geometric error, and the notebook's distinct-hue view.
+- [x] Add keypoint colour modes for response, scale, and orientation, with gradient legends.
+- [x] Add a max-lines cap and a candidate-to-inlier caption with median ratio and residual.
 - [x] Add outlier visibility, keypoint/match views, match export, and SIFT presets.
 - [x] Add a SIFT parameter guide and a method explanation inside the interface.
 - [x] Add a SIFT screenshot placeholder and architecture-diagram branch.
@@ -47,6 +52,7 @@ This checklist tracks the current state of the Image Feature Analysis project. I
 
 - [x] Backend compile check passes.
 - [x] Synthetic upload + SIFT match smoke test returns HTTP 200.
+- [x] Both keypoint filter modes and per-match ratio/distance/residual fields verified over HTTP.
 - [x] Repeated SIFT requests hit the detection cache.
 - [x] `min_inliers` rejection returns `inlier_count: 0`.
 - [x] Production frontend build passes with Vite.
