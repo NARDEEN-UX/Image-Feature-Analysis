@@ -4,88 +4,35 @@ import {
   SIFT_PRESETS,
   STRINGS,
 } from '../constants/strings'
+import { isPresetActive } from '../utils/params'
 import { Icon } from './Icon'
+import { InfoTip } from './InfoTip'
+import { ParamSlider } from './ParamSlider'
 
 const SIFT_KEYS = Object.keys(SIFT_DEFAULT_PARAMS)
+const RANSAC_ONLY_KEYS = ['ransac_threshold', 'min_inliers']
 
-function normalize(param, raw) {
-  const value = Number(raw)
-  if (!Number.isFinite(value)) return null
-  let next = Math.min(param.max, Math.max(param.min, value))
-  if (param.step >= 1) {
-    next = Math.round(next)
-    if (param.step === 2 && next % 2 === 0) {
-      next = next + 1 <= param.max ? next + 1 : next - 1
-    }
-  } else {
-    const decimals = Math.max(0, Math.ceil(-Math.log10(param.step)))
-    next = Number(next.toFixed(decimals))
-  }
-  return next
-}
-
-function formatValue(param, value) {
-  if (param.step >= 1) return String(value)
-  if (param.step >= 0.1) return Number(value).toFixed(2)
-  return Number(value).toFixed(3)
-}
-
-function isPresetActive(preset, values) {
-  return SIFT_KEYS.every((key) => preset.values[key] === values[key])
-}
-
-function SiftRow({ param, value, onChange }) {
-  const inputId = `sift-param-${param.key}`
+function Segmented({ label, value, options, onChange, info }) {
   return (
     <div className="param-row">
       <div className="param-head">
-        <label className="param-label" htmlFor={inputId}>
-          {param.label}
-        </label>
-        <div className="param-value">
-          <input
-            id={inputId}
-            className="param-input"
-            type="number"
-            min={param.min}
-            max={param.max}
-            step={param.step}
-            value={value}
-            onChange={(event) => {
-              const next = normalize(param, event.target.value)
-              if (next !== null) onChange(param.key, next)
-            }}
-            aria-describedby={`${inputId}-range`}
-          />
-          <button
-            type="button"
-            className="icon-btn param-reset"
-            onClick={() => onChange(param.key, SIFT_DEFAULT_PARAMS[param.key])}
-            aria-label={`Reset ${param.label}`}
-            title={`Reset ${param.label}`}
-          >
-            <Icon name="reset" size={13} />
-          </button>
-        </div>
-      </div>
-      <input
-        id={`${inputId}-range`}
-        type="range"
-        min={param.min}
-        max={param.max}
-        step={param.step}
-        value={value}
-        onChange={(event) => onChange(param.key, Number(event.target.value))}
-        aria-label={param.label}
-        aria-valuetext={formatValue(param, value)}
-      />
-      <div className="param-range">
-        <span>{formatValue(param, param.min)}</span>
-        <span className="param-info" title={param.info}>
-          <Icon name="info" size={12} />
-          <span className="sr-only">{param.info}</span>
+        <span className="param-label-wrap">
+          <span className="param-label">{label}</span>
+          {info && <InfoTip text={info} label={`About ${label}`} />}
         </span>
-        <span>{formatValue(param, param.max)}</span>
+      </div>
+      <div className="segmented" role="group" aria-label={label}>
+        {options.map(([key, text]) => (
+          <button
+            key={key}
+            type="button"
+            className={value === key ? 'is-active' : ''}
+            onClick={() => onChange(key)}
+            aria-pressed={value === key}
+          >
+            {text}
+          </button>
+        ))}
       </div>
     </div>
   )
@@ -103,7 +50,11 @@ export function SiftParameterPanel({
   loading,
 }) {
   const core = SIFT_PARAMS.filter((param) => param.group === 'core')
-  const advanced = SIFT_PARAMS.filter((param) => param.group === 'advanced')
+  const advanced = SIFT_PARAMS.filter(
+    (param) =>
+      param.group === 'advanced' &&
+      !(values.ransac_method === 'none' && RANSAC_ONLY_KEYS.includes(param.key)),
+  )
 
   return (
     <div className="parameter-panel sift-parameter-panel">
@@ -112,7 +63,7 @@ export function SiftParameterPanel({
           <button
             key={preset.key}
             type="button"
-            className={`preset-btn ${isPresetActive(preset, values) ? 'is-active' : ''}`}
+            className={`preset-btn ${isPresetActive(preset, values, SIFT_KEYS) ? 'is-active' : ''}`}
             onClick={() => onPreset(preset)}
           >
             {preset.label}
@@ -122,11 +73,13 @@ export function SiftParameterPanel({
 
       <div className="param-group">
         {core.map((param) => (
-          <SiftRow
+          <ParamSlider
             key={param.key}
             param={param}
             value={values[param.key]}
+            defaultValue={SIFT_DEFAULT_PARAMS[param.key]}
             onChange={onChange}
+            idPrefix="sift-param"
           />
         ))}
       </div>
@@ -135,50 +88,28 @@ export function SiftParameterPanel({
         <span>Matching</span>
       </div>
 
-      <div className="param-row">
-        <div className="param-head">
-          <span className="param-label">Descriptor distance</span>
-        </div>
-        <div className="segmented" role="group" aria-label="Descriptor matcher">
-          {[
-            ['ssd', 'SSD'],
-            ['ncc', 'NCC'],
-          ].map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              className={values.matcher === key ? 'is-active' : ''}
-              onClick={() => onChange('matcher', key)}
-              aria-pressed={values.matcher === key}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
+      <Segmented
+        label="Descriptor distance"
+        value={values.matcher}
+        info="SSD compares the raw 128-D descriptors. NCC standardises them first, so it tolerates brightness and contrast changes."
+        options={[
+          ['ssd', 'SSD'],
+          ['ncc', 'NCC'],
+        ]}
+        onChange={(key) => onChange('matcher', key)}
+      />
 
-      <div className="param-row">
-        <div className="param-head">
-          <span className="param-label">Geometric model</span>
-        </div>
-        <div className="segmented" role="group" aria-label="RANSAC model">
-          {[
-            ['none', 'None'],
-            ['homography', 'H'],
-            ['fundamental', 'F'],
-          ].map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              className={values.ransac_method === key ? 'is-active' : ''}
-              onClick={() => onChange('ransac_method', key)}
-              aria-pressed={values.ransac_method === key}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
+      <Segmented
+        label="Geometric model"
+        value={values.ransac_method}
+        info="None keeps every ratio-test match. Homography assumes a planar scene or pure rotation; Fundamental works for general 3-D scenes."
+        options={[
+          ['none', 'None'],
+          ['homography', 'H'],
+          ['fundamental', 'F'],
+        ]}
+        onChange={(key) => onChange('ransac_method', key)}
+      />
 
       <div className="param-divider">
         <span>Advanced</span>
@@ -186,11 +117,13 @@ export function SiftParameterPanel({
 
       <div className="param-group">
         {advanced.map((param) => (
-          <SiftRow
+          <ParamSlider
             key={param.key}
             param={param}
             value={values[param.key]}
+            defaultValue={SIFT_DEFAULT_PARAMS[param.key]}
             onChange={onChange}
+            idPrefix="sift-param"
           />
         ))}
       </div>

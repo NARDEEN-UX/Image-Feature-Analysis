@@ -1,86 +1,22 @@
 import { DEFAULT_PARAMS, PARAMS, PRESETS, STRINGS } from '../constants/strings'
+import { isPresetActive } from '../utils/params'
 import { Icon } from './Icon'
+import { ParamSlider } from './ParamSlider'
 
-function normalize(param, raw) {
-  const value = Number(raw)
-  if (!Number.isFinite(value)) return null
-  let next = Math.min(param.max, Math.max(param.min, value))
-  if (param.step >= 1) {
-    next = Math.round(next)
-    if (param.step === 2 && next % 2 === 0) {
-      next = next + 1 <= param.max ? next + 1 : next - 1
-    }
-  } else {
-    next = Number(next.toFixed(3))
-  }
-  return next
-}
+const PARAM_KEYS = PARAMS.map((param) => param.key)
 
-function formatValue(param, value) {
-  if (param.key === 'max_corners' && value === 0) return 'No limit'
-  if (param.step < 1) return Number(value).toFixed(3)
-  return String(value)
-}
-
-function isPresetActive(preset, values) {
-  return PARAMS.every((param) => preset.values[param.key] === values[param.key])
-}
-
-function ParameterRow({ param, value, onChange }) {
-  const inputId = `param-${param.key}`
+function MaxCornersToggle({ unlimited, onChange }) {
   return (
-    <div className="param-row">
-      <div className="param-head">
-        <label className="param-label" htmlFor={inputId}>
-          {param.label}
-          {param.badge && <span className="param-badge">{param.badge}</span>}
-        </label>
-        <div className="param-value">
-          <input
-            id={inputId}
-            className="param-input"
-            type="number"
-            min={param.min}
-            max={param.max}
-            step={param.step}
-            value={value}
-            onChange={(event) => {
-              const next = normalize(param, event.target.value)
-              if (next !== null) onChange(param.key, next)
-            }}
-            aria-describedby={`${inputId}-range`}
-          />
-          <button
-            type="button"
-            className="icon-btn param-reset"
-            onClick={() => onChange(param.key, DEFAULT_PARAMS[param.key])}
-            aria-label={`Reset ${param.label}`}
-            title={`Reset ${param.label}`}
-          >
-            <Icon name="reset" size={13} />
-          </button>
-        </div>
-      </div>
+    <label className="check-row">
       <input
-        id={`${inputId}-range`}
-        type="range"
-        min={param.min}
-        max={param.max}
-        step={param.step}
-        value={value}
-        onChange={(event) => onChange(param.key, Number(event.target.value))}
-        aria-label={param.label}
-        aria-valuetext={formatValue(param, value)}
+        type="checkbox"
+        checked={unlimited}
+        onChange={(event) =>
+          onChange('max_corners', event.target.checked ? 0 : DEFAULT_PARAMS.max_corners)
+        }
       />
-      <div className="param-range">
-        <span>{formatValue(param, param.min)}</span>
-        <span className="param-info" title={param.info}>
-          <Icon name="info" size={12} />
-          <span className="sr-only">{param.info}</span>
-        </span>
-        <span>{formatValue(param, param.max)}</span>
-      </div>
-    </div>
+      Unlimited
+    </label>
   )
 }
 
@@ -97,6 +33,7 @@ export function ParameterPanel({
 }) {
   const core = PARAMS.filter((param) => param.group === 'core')
   const advanced = PARAMS.filter((param) => param.group === 'advanced')
+  const unlimited = values.max_corners === 0
 
   return (
     <div className="parameter-panel">
@@ -105,7 +42,7 @@ export function ParameterPanel({
           <button
             key={preset.key}
             type="button"
-            className={`preset-btn ${isPresetActive(preset, values) ? 'is-active' : ''}`}
+            className={`preset-btn ${isPresetActive(preset, values, PARAM_KEYS) ? 'is-active' : ''}`}
             onClick={() => onPreset(preset)}
           >
             {preset.label}
@@ -114,9 +51,27 @@ export function ParameterPanel({
       </div>
 
       <div className="param-group">
-        {core.map((param) => (
-          <ParameterRow key={param.key} param={param} value={values[param.key]} onChange={onChange} />
-        ))}
+        {core.map((param) =>
+          param.key === 'max_corners' ? (
+            <ParamSlider
+              key={param.key}
+              param={param}
+              value={values[param.key]}
+              defaultValue={DEFAULT_PARAMS[param.key]}
+              onChange={onChange}
+              disabled={unlimited}
+              toggle={<MaxCornersToggle unlimited={unlimited} onChange={onChange} />}
+            />
+          ) : (
+            <ParamSlider
+              key={param.key}
+              param={param}
+              value={values[param.key]}
+              defaultValue={DEFAULT_PARAMS[param.key]}
+              onChange={onChange}
+            />
+          ),
+        )}
       </div>
 
       <div className="param-divider">
@@ -125,7 +80,13 @@ export function ParameterPanel({
 
       <div className="param-group">
         {advanced.map((param) => (
-          <ParameterRow key={param.key} param={param} value={values[param.key]} onChange={onChange} />
+          <ParamSlider
+            key={param.key}
+            param={param}
+            value={values[param.key]}
+            defaultValue={DEFAULT_PARAMS[param.key]}
+            onChange={onChange}
+          />
         ))}
       </div>
 
