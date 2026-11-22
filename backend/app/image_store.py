@@ -204,7 +204,9 @@ class ImageStore:
             params["contrast_threshold"],
             params["edge_threshold"],
             params["upsample_2x"],
+            params["keypoint_filter"],
             params["max_keypoints"],
+            params["suppression_radius"],
         )
         with self._lock:
             cached = self._sift_cache.get(key)
@@ -223,7 +225,9 @@ class ImageStore:
             contrast_threshold=params["contrast_threshold"],
             edge_threshold=params["edge_threshold"],
             upsample_2x=params["upsample_2x"],
+            keypoint_filter=params["keypoint_filter"],
             max_keypoints=params["max_keypoints"],
+            suppression_radius=params["suppression_radius"],
         )
 
         with self._lock:

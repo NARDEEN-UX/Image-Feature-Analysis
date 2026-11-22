@@ -86,7 +86,9 @@ class SiftDetectionOptions(BaseModel):
     contrast_threshold: float = Field(default=0.03, ge=0.001, le=0.2)
     edge_threshold: float = Field(default=10.0, ge=3.0, le=20.0)
     upsample_2x: bool = False
+    keypoint_filter: Literal["top_n", "threshold_suppression"] = "top_n"
     max_keypoints: int = Field(default=200, ge=1, le=1000)
+    suppression_radius: int = Field(default=5, ge=1, le=50)
 
     _kernel_size_allowed = field_validator("kernel_size")(_sift_kernel_parameter)
 
@@ -121,6 +123,9 @@ class SiftMatch(BaseModel):
     x2: float
     y2: float
     inlier: bool
+    ratio: float
+    distance: float
+    error: float | None = None
 
 
 class SiftImageResult(BaseModel):
@@ -130,6 +135,7 @@ class SiftImageResult(BaseModel):
     height: int
     keypoints: List[SiftKeypoint]
     keypoint_count: int
+    raw_keypoint_count: int
     time_ms: float
     cached: bool
 

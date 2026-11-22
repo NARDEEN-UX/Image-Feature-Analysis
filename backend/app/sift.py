@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import math
 import time
-from typing import Any, Dict, List, Sequence, Tuple
+from typing import Any, Dict, List, NamedTuple, Sequence, Tuple
 
 import cv2
 import numpy as np
@@ -26,7 +26,16 @@ from .detectors import convolve2d
 
 
 Array = np.ndarray
-Match = Tuple[int, int]
+
+
+class CandidateMatch(NamedTuple):
+    """One ratio-test survivor with the quality numbers used for colouring."""
+
+    index_a: int
+    index_b: int
+    ratio: float
+    distance: float
+
 
 ALLOWED_KERNEL_SIZES = (3, 5, 7, 9, 11, 13, 15)
 DESCRIPTOR_DIMENSION = 128
@@ -333,12 +342,66 @@ def get_key_points(
 
 
 def filter_keypoints(
-    keypoints: Sequence[Dict[str, Any]], n: int = 500
+    keypoints: Sequence[Dict[str, Any]],
+    mode: str = "top_n",
+    n: int = 500,
+    contrast_threshold: float = 0.03,
+    radius: int = 5,
 ) -> List[Dict[str, Any]]:
-    """Keep the ``n`` strongest keypoints (all of them when ``n`` <= 0)."""
-    if not keypoints or n <= 0:
-        return list(keypoints)
-    return sorted(keypoints, key=lambda item: item["response"], reverse=True)[:n]
+    """Apply one of the notebook's two mutually exclusive keypoint filters.
+
+    ``top_n`` keeps the ``n`` strongest responses. ``threshold_suppression``
+    keeps responses above ``contrast_threshold`` and then greedily suppresses
+    neighbours closer than ``radius`` pixels, exactly like the notebook. The
+    notebook scans every accepted keypoint; here the same test uses a spatial
+    grid so large threshold-mode keypoint sets stay responsive.
+    """
+    if not keypoints:
+        return []
+
+    if mode == "top_n":
+        if n <= 0:
+            return list(keypoints)
+        return sorted(keypoints, key=lambda item: item["response"], reverse=True)[:n]
+
+    if mode == "threshold_suppression":
+        valid = [
+            keypoint
+            for keypoint in keypoints
+            if keypoint["response"] >= contrast_threshold
+        ]
+        valid.sort(key=lambda item: item["response"], reverse=True)
+        if radius <= 0:
+            return valid
+
+        radius_squared = float(radius) * float(radius)
+        buckets: Dict[Tuple[int, int], List[Dict[str, Any]]] = {}
+        filtered: List[Dict[str, Any]] = []
+
+        for keypoint in valid:
+            cell_x = int(math.floor(keypoint["x"] / radius))
+            cell_y = int(math.floor(keypoint["y"] / radius))
+            suppressed = False
+            for offset_y in (-1, 0, 1):
+                for offset_x in (-1, 0, 1):
+                    for accepted in buckets.get((cell_x + offset_x, cell_y + offset_y), ()):
+                        dx = keypoint["x"] - accepted["x"]
+                        dy = keypoint["y"] - accepted["y"]
+                        if dx * dx + dy * dy < radius_squared:
+                            suppressed = True
+                            break
+                    if suppressed:
+                        break
+                if suppressed:
+                    break
+            if not suppressed:
+                filtered.append(keypoint)
+                buckets.setdefault((cell_x, cell_y), []).append(keypoint)
+        return filtered
+
+    raise ValueError(
+        "keypoint filter mode must be 'top_n' or 'threshold_suppression'."
+    )
 
 
 def gradient_pyramid(
@@ -549,9 +612,15 @@ def detect_sift(
     contrast_threshold: float = 0.03,
     edge_threshold: float = 10.0,
     upsample_2x: bool = False,
+    keypoint_filter: str = "top_n",
     max_keypoints: int = 200,
+    suppression_radius: int = 5,
 ) -> Dict[str, Any]:
-    """Run the full SIFT detection and description pipeline for one image."""
+    """Run the full SIFT detection and description pipeline for one image.
+
+    ``keypoint_filter`` selects exactly one of the notebook's two branches:
+    ``top_n`` or ``threshold_suppression``.
+    """
     started = time.perf_counter()
     gaussian_pyramids, dog_pyramids = dog_pyramid(
         gray,
@@ -569,12 +638,20 @@ def detect_sift(
         edge_threshold,
         upsample_2x=upsample_2x,
     )
-    keypoints = filter_keypoints(keypoints, max_keypoints)
+    raw_keypoint_count = len(keypoints)
+    keypoints = filter_keypoints(
+        keypoints,
+        mode=keypoint_filter,
+        n=max_keypoints,
+        contrast_threshold=contrast_threshold,
+        radius=suppression_radius,
+    )
     gradients = gradient_pyramid(gaussian_pyramids)
     oriented = assign_orientations(keypoints, gradients)
     described = signature(oriented, gradients)
     return {
         "keypoints": described,
+        "raw_keypoint_count": raw_keypoint_count,
         "time_ms": (time.perf_counter() - started) * 1000.0,
         "octaves": len(gaussian_pyramids),
         "scales_per_octave": s,
@@ -594,14 +671,14 @@ def match_features_ssd_ratio(
     keypoints_a: Sequence[Dict[str, Any]],
     keypoints_b: Sequence[Dict[str, Any]],
     ratio_threshold: float = 0.8,
-) -> List[Match]:
+) -> List[CandidateMatch]:
     """Lowe ratio test on squared Euclidean descriptor distance."""
     if not keypoints_a or len(keypoints_b) < 2:
         return []
 
     descriptors_a = _descriptor_matrix(keypoints_a)
     descriptors_b = _descriptor_matrix(keypoints_b)
-    matches: List[Match] = []
+    matches: List[CandidateMatch] = []
     chunk = 64
 
     for start in range(0, len(descriptors_a), chunk):
@@ -618,7 +695,14 @@ def match_features_ssd_ratio(
                 second_distance[offset] > 0.0
                 and best_distance[offset] / second_distance[offset] < ratio_threshold
             ):
-                matches.append((start + offset, int(best_index[offset])))
+                matches.append(
+                    CandidateMatch(
+                        index_a=start + offset,
+                        index_b=int(best_index[offset]),
+                        ratio=float(best_distance[offset] / second_distance[offset]),
+                        distance=float(math.sqrt(best_distance[offset])),
+                    )
+                )
 
     return matches
 
@@ -635,7 +719,7 @@ def match_features_ncc_ratio(
     keypoints_b: Sequence[Dict[str, Any]],
     ratio_threshold: float = 0.8,
     eps: float = 1e-12,
-) -> List[Match]:
+) -> List[CandidateMatch]:
     """Lowe ratio test on normalized cross-correlation dissimilarity."""
     if not keypoints_a or len(keypoints_b) < 2:
         return []
@@ -659,7 +743,7 @@ def match_features_ncc_ratio(
     best_correlation = correlation[rows, best_index]
     second_correlation = np.partition(correlation, -2, axis=1)[:, -2]
 
-    matches: List[Match] = []
+    matches: List[CandidateMatch] = []
     for offset in range(correlation.shape[0]):
         best_dissimilarity = max(0.0, 1.0 - float(best_correlation[offset]))
         second_dissimilarity = max(0.0, 1.0 - float(second_correlation[offset]))
@@ -667,34 +751,88 @@ def match_features_ncc_ratio(
             second_dissimilarity > eps
             and best_dissimilarity / second_dissimilarity < ratio_threshold
         ):
-            matches.append((offset, int(best_index[offset])))
+            matches.append(
+                CandidateMatch(
+                    index_a=offset,
+                    index_b=int(best_index[offset]),
+                    ratio=best_dissimilarity / second_dissimilarity,
+                    distance=best_dissimilarity,
+                )
+            )
     return matches
+
+
+def _geometric_errors(
+    points_a: Array,
+    points_b: Array,
+    model: Array | None,
+    method: str,
+) -> Array:
+    """Per-match geometric residual in pixels (reprojection or Sampson)."""
+    count = len(points_a)
+    if model is None or count == 0:
+        return np.full(count, np.nan, dtype=np.float64)
+
+    a = points_a.reshape(-1, 2).astype(np.float64)
+    b = points_b.reshape(-1, 2).astype(np.float64)
+
+    if method == "homography":
+        projected = cv2.perspectiveTransform(
+            a.reshape(-1, 1, 2), model
+        ).reshape(-1, 2)
+        return np.linalg.norm(projected - b, axis=1)
+
+    ones = np.ones((count, 1), dtype=np.float64)
+    x1 = np.hstack([a, ones])
+    x2 = np.hstack([b, ones])
+    fx1 = x1 @ model.T
+    ftx2 = x2 @ model
+    numerator = np.sum(x2 * fx1, axis=1) ** 2
+    denominator = (
+        fx1[:, 0] ** 2
+        + fx1[:, 1] ** 2
+        + ftx2[:, 0] ** 2
+        + ftx2[:, 1] ** 2
+    )
+    with np.errstate(divide="ignore", invalid="ignore"):
+        return np.sqrt(numerator / denominator)
 
 
 def ransac_filter_matches(
     keypoints_a: Sequence[Dict[str, Any]],
     keypoints_b: Sequence[Dict[str, Any]],
-    matches: Sequence[Match],
+    matches: Sequence[CandidateMatch],
     method: str = "fundamental",
     reprojection_threshold: float = 4.0,
     confidence: float = 0.99,
     max_iterations: int = 2000,
     min_inliers: int = 8,
-) -> Tuple[List[Match], Array | None, Array]:
-    """Filter matches with OpenCV RANSAC and return the inlier mask."""
+) -> Tuple[List[CandidateMatch], Array | None, Array, Array]:
+    """Filter matches with OpenCV RANSAC and return mask plus residuals."""
     if method not in ("homography", "fundamental"):
         raise ValueError("method must be 'homography' or 'fundamental'.")
 
     minimum_samples = 4 if method == "homography" else 8
     if not matches or len(matches) < minimum_samples:
-        return [], None, np.zeros(len(matches), dtype=bool)
+        return (
+            [],
+            None,
+            np.zeros(len(matches), dtype=bool),
+            np.full(len(matches), np.nan, dtype=np.float64),
+        )
 
     points_a = np.array(
-        [[keypoints_a[index_a]["x"], keypoints_a[index_a]["y"]] for index_a, _ in matches],
+        [
+            [keypoints_a[match.index_a]["x"], keypoints_a[match.index_a]["y"]]
+            for match in matches
+        ],
         dtype=np.float64,
     ).reshape(-1, 1, 2)
     points_b = np.array(
-        [[keypoints_b[index_b]["x"], keypoints_b[index_b]["y"]] for _, index_b in matches],
+        [
+            [keypoints_b[match.index_b]["x"], keypoints_b[match.index_b]["y"]]
+            for match in matches
+        ],
         dtype=np.float64,
     ).reshape(-1, 1, 2)
 
@@ -718,8 +856,14 @@ def ransac_filter_matches(
         )
 
     if model is None or mask is None:
-        return [], None, np.zeros(len(matches), dtype=bool)
+        return (
+            [],
+            None,
+            np.zeros(len(matches), dtype=bool),
+            np.full(len(matches), np.nan, dtype=np.float64),
+        )
 
+    residuals = _geometric_errors(points_a, points_b, model, method)
     inlier_mask = mask.ravel().astype(bool)
     inlier_matches = [
         match for match, is_inlier in zip(matches, inlier_mask) if bool(is_inlier)
@@ -727,8 +871,8 @@ def ransac_filter_matches(
     if len(inlier_matches) < min_inliers:
         # The model is not accepted, so expose no accepted inliers to the API
         # even though OpenCV still returned a candidate mask.
-        return [], model, np.zeros(len(matches), dtype=bool)
-    return inlier_matches, model, inlier_mask
+        return [], model, np.zeros(len(matches), dtype=bool), residuals
+    return inlier_matches, model, inlier_mask, residuals
 
 
 def match_sift_pair(
@@ -757,9 +901,10 @@ def match_sift_pair(
     ransac_time_ms = 0.0
     if ransac_method == "none":
         inlier_mask = np.ones(len(candidates), dtype=bool)
+        residuals = np.full(len(candidates), np.nan, dtype=np.float64)
     else:
         ransac_started = time.perf_counter()
-        _, _, inlier_mask = ransac_filter_matches(
+        _, _, inlier_mask, residuals = ransac_filter_matches(
             keypoints_a,
             keypoints_b,
             candidates,
@@ -770,9 +915,12 @@ def match_sift_pair(
         ransac_time_ms = (time.perf_counter() - ransac_started) * 1000.0
 
     matches: List[Dict[str, Any]] = []
-    for index, (index_a, index_b) in enumerate(candidates):
+    for index, candidate in enumerate(candidates):
+        index_a = candidate.index_a
+        index_b = candidate.index_b
         keypoint_a = keypoints_a[index_a]
         keypoint_b = keypoints_b[index_b]
+        residual = float(residuals[index]) if index < len(residuals) else math.nan
         matches.append(
             {
                 "index_a": int(index_a),
@@ -782,6 +930,9 @@ def match_sift_pair(
                 "x2": float(keypoint_b["x"]),
                 "y2": float(keypoint_b["y"]),
                 "inlier": bool(inlier_mask[index]) if index < len(inlier_mask) else False,
+                "ratio": float(candidate.ratio),
+                "distance": float(candidate.distance),
+                "error": residual if math.isfinite(residual) else None,
             }
         )
 
