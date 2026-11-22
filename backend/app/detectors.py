@@ -141,37 +141,6 @@ def shi_tomasi_from_tensor(
     return non_max_suppression(lambda_min, nms_size, threshold, max_corners)
 
 
-def harris_detector(
-    gray: Array,
-    block_size: int = 3,
-    sobel_size: int = 3,
-    k: float = 0.04,
-    threshold: float = 0.01,
-    nms_size: int = 5,
-    max_corners: int = 0,
-) -> Tuple[Array, float]:
-    """Run scratch Harris and return corners plus elapsed seconds."""
-    started = time.perf_counter()
-    tensor = structure_tensor(gray, block_size, sobel_size)
-    corners = harris_from_tensor(tensor, k, threshold, nms_size, max_corners)
-    return corners, time.perf_counter() - started
-
-
-def shi_tomasi_detector(
-    gray: Array,
-    block_size: int = 3,
-    sobel_size: int = 3,
-    threshold: float = 0.01,
-    nms_size: int = 5,
-    max_corners: int = 0,
-) -> Tuple[Array, float]:
-    """Run scratch Shi-Tomasi and return corners plus elapsed seconds."""
-    started = time.perf_counter()
-    tensor = structure_tensor(gray, block_size, sobel_size)
-    corners = shi_tomasi_from_tensor(tensor, threshold, nms_size, max_corners)
-    return corners, time.perf_counter() - started
-
-
 def compare_detectors(
     gray: Array,
     block_size: int,

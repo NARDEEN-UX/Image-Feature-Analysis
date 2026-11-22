@@ -135,8 +135,6 @@ class SiftImageResult(BaseModel):
 
 
 class SiftTimings(BaseModel):
-    detect_a_ms: float
-    detect_b_ms: float
     match_ms: float
     ransac_ms: float
     total_ms: float
@@ -159,7 +157,3 @@ class SiftResponse(BaseModel):
 class HealthResponse(BaseModel):
     status: str
     app: str
-
-
-class ErrorResponse(BaseModel):
-    detail: str

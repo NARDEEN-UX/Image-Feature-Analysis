@@ -194,8 +194,6 @@ def _sift_sync(request: SiftRequest) -> dict:
         "matches": matching["matches"],
         "descriptor_dimension": DESCRIPTOR_DIMENSION,
         "timings": {
-            "detect_a_ms": float(sift_a["time_ms"]),
-            "detect_b_ms": float(sift_b["time_ms"]),
             "match_ms": float(matching["match_time_ms"]),
             "ransac_ms": float(matching["ransac_time_ms"]),
             "total_ms": (time.perf_counter() - started) * 1000.0,

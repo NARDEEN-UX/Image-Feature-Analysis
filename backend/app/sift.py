@@ -333,41 +333,12 @@ def get_key_points(
 
 
 def filter_keypoints(
-    keypoints: Sequence[Dict[str, Any]],
-    mode: str = "top_n",
-    n: int = 500,
-    contrast_threshold: float = 0.03,
-    radius: float = 5.0,
+    keypoints: Sequence[Dict[str, Any]], n: int = 500
 ) -> List[Dict[str, Any]]:
-    """Keep the strongest keypoints, or apply radius suppression."""
-    if not keypoints:
-        return []
-
-    if mode == "top_n":
-        ordered = sorted(keypoints, key=lambda item: item["response"], reverse=True)
-        return ordered[:n] if n > 0 else ordered
-
-    if mode == "threshold_suppression":
-        valid = sorted(
-            (item for item in keypoints if item["response"] >= contrast_threshold),
-            key=lambda item: item["response"],
-            reverse=True,
-        )
-        filtered: List[Dict[str, Any]] = []
-        for keypoint in valid:
-            suppressed = False
-            for accepted in filtered:
-                distance = math.hypot(
-                    keypoint["x"] - accepted["x"], keypoint["y"] - accepted["y"]
-                )
-                if distance < radius:
-                    suppressed = True
-                    break
-            if not suppressed:
-                filtered.append(keypoint)
-        return filtered
-
-    raise ValueError("mode must be 'top_n' or 'threshold_suppression'.")
+    """Keep the ``n`` strongest keypoints (all of them when ``n`` <= 0)."""
+    if not keypoints or n <= 0:
+        return list(keypoints)
+    return sorted(keypoints, key=lambda item: item["response"], reverse=True)[:n]
 
 
 def gradient_pyramid(
@@ -598,7 +569,7 @@ def detect_sift(
         edge_threshold,
         upsample_2x=upsample_2x,
     )
-    keypoints = filter_keypoints(keypoints, mode="top_n", n=max_keypoints)
+    keypoints = filter_keypoints(keypoints, max_keypoints)
     gradients = gradient_pyramid(gaussian_pyramids)
     oriented = assign_orientations(keypoints, gradients)
     described = signature(oriented, gradients)
