@@ -1,21 +1,19 @@
 export const STRINGS = {
   appName: 'Image Feature Analysis',
-  subtitle: 'Harris, Shi-Tomasi & SIFT',
-  eyebrow: 'Computer Vision · Project 3',
-  deck: 'An interactive comparison of four corner detectors and a scale-invariant SIFT pipeline, implemented from scratch in NumPy and benchmarked against OpenCV.',
-  meta: ['NumPy', 'OpenCV', 'FastAPI', 'React'],
   nav: {
-    overview: 'Overview',
-    sift: 'SIFT',
-    method: 'Method',
-    guide: 'Guide',
     api: 'API docs',
   },
-  steps: [
-    { key: 'upload', label: 'Upload', hint: 'Add an image' },
-    { key: 'tune', label: 'Tune', hint: 'Adjust parameters' },
-    { key: 'compare', label: 'Compare', hint: 'Read the figures' },
-  ],
+  tabs: {
+    home: 'Home',
+    corners: 'Corners',
+    sift: 'SIFT',
+    guide: 'Guide',
+  },
+  landing: {
+    eyebrow: 'Computer vision, live',
+    title: 'See what your image is made of.',
+    subtitle: 'Corner detection and SIFT matching, compared side by side.',
+  },
   sections: {
     input: {
       num: '01',
@@ -33,19 +31,9 @@ export const STRINGS = {
       note: 'Detected corners are drawn as coloured dots.',
     },
     sift: {
-      num: '04',
+      num: '01',
       title: 'SIFT & matching',
       note: 'Scale-space keypoints, 128-D descriptors, and geometric verification.',
-    },
-    method: {
-      num: '05',
-      title: 'The method',
-      note: 'Two corner response functions and a scale-invariant SIFT pipeline.',
-    },
-    guide: {
-      num: '06',
-      title: 'Parameter guide',
-      note: 'What each control changes, and how to tune it.',
     },
   },
   actions: {
@@ -71,7 +59,6 @@ export const STRINGS = {
     runningSift: 'Matching…',
     exportSift: 'Export matches',
     useCurrent: 'Use current image',
-    chooseImage: 'Choose an image',
     clearSlot: 'Clear',
   },
   results: {
@@ -103,7 +90,6 @@ export const STRINGS = {
     opencvOnly: 'OpenCV only',
     dotOpacity: 'Dot opacity',
     loading: 'Detecting corners…',
-    downloading: 'Preparing PNG…',
   },
   chart: {
     heading: 'Execution time comparison',
@@ -149,13 +135,6 @@ export const STRINGS = {
     confirmRemove: 'Remove this image?',
   },
   footer: {
-    tagline: 'An interactive study of corners, scale-space features, and matching.',
-    course: '[Course code — Course name]',
-    instructor: '[Instructor name]',
-    teamLabel: 'Team',
-    team: '[Team member 1] · [Team member 2] · [Team member 3]',
-    builtWith: 'Built with NumPy, OpenCV, FastAPI, React, and Vite.',
-    notebook: 'Source notebooks: Harris_and_lambda.ipynb and Scale_Invariant_Feature_Transform(SIFT).ipynb.',
     license: 'MIT License',
   },
   sift: {
@@ -168,8 +147,6 @@ export const STRINGS = {
     imageB: 'Image B',
     choose: 'Choose a saved image',
     upload: 'Upload',
-    replace: 'Replace',
-    clear: 'Clear',
     emptyHeading: 'Choose two images',
     emptyBody: 'SIFT needs a pair. Select two saved images or upload a second view.',
     resultsHeading: 'SIFT results',
@@ -258,6 +235,8 @@ export const STRINGS = {
       'The scratch and OpenCV Harris maps share the same threshold, NMS window, and max-corner limit. goodFeaturesToTrack maps qualityLevel to the threshold and minDistance to the NMS window, while its Sobel kernel stays fixed at 3×3.',
   },
 }
+
+export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 
 export const DEFAULT_PARAMS = {
   block_size: 3,
@@ -373,7 +352,7 @@ export const METHOD_DEFINITIONS = [
     short: 'Scratch Harris',
     family: 'harris',
     group: 'scratch',
-    color: '#b23a2e',
+    color: '#0f9fb0',
     badge: 'NumPy from scratch',
     description: 'R = det(M) − k·trace(M)², with a custom Sobel and Gaussian window.',
     reference: null,
@@ -384,7 +363,7 @@ export const METHOD_DEFINITIONS = [
     short: 'OpenCV Harris',
     family: 'harris',
     group: 'opencv',
-    color: '#2f5d62',
+    color: '#ff8a3d',
     badge: 'OpenCV built-in',
     description: 'The same response map from OpenCV, followed by the shared NMS.',
     reference: 'scratch_harris',
@@ -395,7 +374,7 @@ export const METHOD_DEFINITIONS = [
     short: 'Scratch Shi-Tomasi',
     family: 'shi',
     group: 'scratch',
-    color: '#c58b2a',
+    color: '#12c2d6',
     badge: 'NumPy from scratch',
     description: 'λ_min of the structure tensor, using math.sqrt element by element.',
     reference: null,
@@ -406,7 +385,7 @@ export const METHOD_DEFINITIONS = [
     short: 'OpenCV GFT',
     family: 'shi',
     group: 'opencv',
-    color: '#4b5e8c',
+    color: '#111315',
     badge: 'OpenCV built-in',
     description: 'Shi-Tomasi with qualityLevel and minDistance mapped to the same controls.',
     reference: 'scratch_shi_tomasi',
@@ -429,9 +408,9 @@ export const DIFF_PAIRS = [
 ]
 
 export const DIFF_COLORS = {
-  shared: '#6f675b',
-  scratch: '#b23a2e',
-  opencv: '#2f5d62',
+  shared: '#9aa3aa',
+  scratch: '#0f9fb0',
+  opencv: '#ff8a3d',
 }
 
 export const GUIDE = `

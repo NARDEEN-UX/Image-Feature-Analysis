@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef } from 'react'
 
-const INK = '#1e1c18'
-const OXBLOOD = '#7b2d26'
-const OUTLIER = '#6f675b'
+const INK = '#111315'
+const OXBLOOD = '#0f9fb0'
+const OUTLIER = '#9aa3aa'
 
 function useCanvasResize(draw) {
   const wrapRef = useRef(null)

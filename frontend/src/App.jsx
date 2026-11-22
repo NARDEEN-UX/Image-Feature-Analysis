@@ -1,16 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { deleteImage, getImage, getRecentImages, imageUrl, uploadImage } from './api'
-import { AboutMethods } from './components/AboutMethods'
 import { ComparisonSummary } from './components/ComparisonSummary'
 import { CornerCanvas } from './components/CornerCanvas'
 import { DiffView } from './components/DiffView'
 import { ErrorBanner } from './components/ErrorBanner'
 import { Footer } from './components/Footer'
+import { GuideTab } from './components/GuideTab'
 import { Header } from './components/Header'
 import { Icon } from './components/Icon'
-import { Masthead } from './components/Masthead'
+import { Landing } from './components/Landing'
 import { OverlayView } from './components/OverlayView'
-import { ParameterGuide } from './components/ParameterGuide'
 import { ParameterPanel } from './components/ParameterPanel'
 import { RecentImages } from './components/RecentImages'
 import { ResultCard } from './components/ResultCard'
@@ -20,12 +19,18 @@ import { SiftWorkspace } from './components/SiftWorkspace'
 import { TimeChart } from './components/TimeChart'
 import { ToastStack } from './components/ToastStack'
 import { UploadDropzone } from './components/UploadDropzone'
-import { DEFAULT_PARAMS, METHOD_DEFINITIONS, STRINGS } from './constants/strings'
+import { DEFAULT_PARAMS, MAX_UPLOAD_BYTES, METHOD_DEFINITIONS, STRINGS } from './constants/strings'
 import { useDebouncedDetection } from './hooks/useDebouncedDetection'
 import { usePersistentImage } from './hooks/usePersistentImage'
 import { useToasts } from './hooks/useToasts'
 
 const ALL_METHODS = Object.fromEntries(METHOD_DEFINITIONS.map((definition) => [definition.key, true]))
+const TAB_KEYS = ['home', 'corners', 'sift', 'guide']
+
+function tabFromHash() {
+  const value = window.location.hash.replace('#', '')
+  return TAB_KEYS.includes(value) ? value : 'home'
+}
 
 function OfflineState({ onRetry }) {
   return (
@@ -82,6 +87,13 @@ function App() {
   const [live, setLive] = useState(true)
   const [pending, setPending] = useState(false)
   const [modalResult, setModalResult] = useState(null)
+  const [tab, setTab] = useState(tabFromHash)
+
+  useEffect(() => {
+    if (window.location.hash !== `#${tab}`) {
+      window.history.replaceState(null, '', `#${tab}`)
+    }
+  }, [tab])
 
   const fileInputRef = useRef(null)
   const modalRef = useRef(null)
@@ -183,7 +195,7 @@ function App() {
         push(STRINGS.states.invalidFile, 'error')
         return
       }
-      if (file.size > 10 * 1024 * 1024) {
+      if (file.size > MAX_UPLOAD_BYTES) {
         push(STRINGS.states.fileTooLarge, 'error')
         return
       }
@@ -429,8 +441,6 @@ function App() {
   const modalDefinition = modalResult ? METHOD_DEFINITIONS.find((item) => item.key === modalResult) : null
   const modalCorners = modalResult ? results?.results?.[modalResult]?.corners || [] : []
 
-  const activeStep = !image ? 'upload' : results ? 'compare' : 'tune'
-
   if (restoring) {
     return (
       <div className="restoring">
@@ -444,20 +454,32 @@ function App() {
 
   return (
     <div className="app-shell">
-      <a className="skip-link" href="#workspace">
+      <a className="skip-link" href="#main-content">
         Skip to workspace
       </a>
-      <Header onSample={makeSample} sampleDisabled={uploading} />
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={(event) => {
+          handleFile(event.target.files?.[0])
+          event.target.value = ''
+        }}
+      />
+      <Header tab={tab} onTab={setTab} />
 
-      <main>
-        <Masthead
-          onUpload={() => fileInputRef.current?.click()}
-          onSample={makeSample}
-          uploading={uploading}
-          activeStep={activeStep}
-          hasImage={Boolean(image)}
-        />
+      <main id="main-content">
+        <div className="tab-panel" hidden={tab !== 'home'}>
+          <Landing
+            onUpload={() => fileInputRef.current?.click()}
+            onSample={makeSample}
+            onGoCorners={() => setTab('corners')}
+            uploading={uploading}
+          />
+        </div>
 
+        <div className="tab-panel" hidden={tab !== 'corners'}>
         {missing && (
           <div className="notice" role="status">
             <Icon name="alert" size={15} />
@@ -476,16 +498,6 @@ function App() {
                   num={STRINGS.sections.input.num}
                   title={STRINGS.sections.input.title}
                   note={STRINGS.sections.input.note}
-                />
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*"
-                  hidden
-                  onChange={(event) => {
-                    handleFile(event.target.files?.[0])
-                    event.target.value = ''
-                  }}
                 />
                 {!image ? (
                   <UploadDropzone
@@ -622,7 +634,9 @@ function App() {
             </div>
           </div>
         )}
+        </div>
 
+        <div className="tab-panel" hidden={tab !== 'sift'}>
         {!offline && (
           <SiftWorkspace
             recent={recent}
@@ -631,9 +645,11 @@ function App() {
             onNotify={push}
           />
         )}
+        </div>
 
-        <AboutMethods />
-        <ParameterGuide />
+        <div className="tab-panel" hidden={tab !== 'guide'}>
+          <GuideTab />
+        </div>
       </main>
 
       <Footer />

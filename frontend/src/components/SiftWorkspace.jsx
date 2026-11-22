@@ -1,26 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getImage, imageUrl, uploadImage } from '../api'
 import {
+  MAX_UPLOAD_BYTES,
   SIFT_DEFAULT_PARAMS,
   STRINGS,
 } from '../constants/strings'
 import { useDebouncedSift } from '../hooks/useDebouncedSift'
+import { formatMs, formatPercent } from '../utils/format'
 import { ErrorBanner } from './ErrorBanner'
 import { Icon } from './Icon'
 import { SiftKeypointCanvas, SiftMatchCanvas } from './SiftCanvas'
 import { SiftParameterPanel } from './SiftParameterPanel'
-
-const MAX_UPLOAD_BYTES = 10 * 1024 * 1024
-
-function formatMs(value) {
-  const number = Number(value)
-  if (!Number.isFinite(number)) return '—'
-  return `${number >= 100 ? number.toFixed(0) : number.toFixed(1)} ms`
-}
-
-function formatPercent(value) {
-  return `${Math.round(Number(value) * 100)}%`
-}
 
 function SiftSlot({
   label,
@@ -144,7 +134,7 @@ function SiftResults({
         </div>
         <div>
           <span>{STRINGS.sift.inlierRatio}</span>
-          <strong>{formatPercent(results.inlier_ratio)}</strong>
+          <strong>{formatPercent(results.inlier_ratio * 100)}</strong>
         </div>
       </div>
 
@@ -200,7 +190,7 @@ function SiftResults({
                   width={result.width}
                   height={result.height}
                   keypoints={result.keypoints}
-                  color={label === 'A' ? '#7b2d26' : '#2f5d62'}
+                  color={label === 'A' ? '#0f9fb0' : '#ff8a3d'}
                 />
                 <figcaption>
                   <span>
@@ -287,7 +277,7 @@ function SiftResults({
             <th scope="row">{STRINGS.sift.ransac}</th>
             <td colSpan={2}>
               {results.ransac_method} · {inlierCount} {STRINGS.sift.inliers.toLowerCase()} ·{' '}
-              {formatPercent(results.inlier_ratio)}
+              {formatPercent(results.inlier_ratio * 100)}
             </td>
             <td>{formatMs(results.timings.ransac_ms)}</td>
           </tr>
@@ -297,38 +287,6 @@ function SiftResults({
           </tr>
         </tbody>
       </table>
-    </div>
-  )
-}
-
-function SiftMethod() {
-  return (
-    <div className="sift-method">
-      <div className="sift-method-head">
-        <p className="eyebrow">{STRINGS.sift.methodTitle}</p>
-        <p className="sift-method-body">{STRINGS.sift.methodBody}</p>
-        <div className="sift-pipeline" aria-label="SIFT pipeline">
-          {STRINGS.sift.pipeline.map((step, index) => (
-            <span key={step}>
-              {step}
-              {index < STRINGS.sift.pipeline.length - 1 && <i aria-hidden="true">→</i>}
-            </span>
-          ))}
-        </div>
-      </div>
-      <div className="sift-formula-row">
-        <code>{STRINGS.sift.formula}</code>
-        <code>{STRINGS.sift.ratioFormula}</code>
-      </div>
-      <div className="sift-stage-grid">
-        {STRINGS.sift.stages.map((stage, index) => (
-          <article className="sift-stage" key={stage.title}>
-            <span className="sift-stage-num">{String(index + 1).padStart(2, '0')}</span>
-            <h3>{stage.title}</h3>
-            <p>{stage.body}</p>
-          </article>
-        ))}
-      </div>
     </div>
   )
 }
@@ -501,13 +459,7 @@ export function SiftWorkspace({
   const error = sift.error
 
   return (
-    <section className="sift-section" id="sift">
-      <div className="sift-intro">
-        <p className="eyebrow">{STRINGS.sift.eyebrow}</p>
-        <h2>{STRINGS.sift.title}</h2>
-        <p className="sift-deck">{STRINGS.sift.deck}</p>
-      </div>
-
+    <section className="tab-section" id="sift">
       <div className="workspace sift-workspace">
         <aside className="rail">
           <section className="panel" aria-labelledby="sift-pair-heading">
@@ -640,8 +592,6 @@ export function SiftWorkspace({
           </section>
         </div>
       </div>
-
-      <SiftMethod />
     </section>
   )
 }
