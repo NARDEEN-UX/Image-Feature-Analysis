@@ -664,7 +664,7 @@ export function SiftWorkspace({
 
   return (
     <section className="tab-section" id="sift">
-      <div className="workspace sift-workspace">
+      <div className={`workspace sift-workspace ${hasPair ? 'has-pair' : ''}`}>
         <aside className="rail">
           <section className="panel" aria-labelledby="sift-pair-heading">
             <div className="panel-head">

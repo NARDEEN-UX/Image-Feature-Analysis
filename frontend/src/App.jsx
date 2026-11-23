@@ -490,7 +490,7 @@ function App() {
         {offline ? (
           <OfflineState onRetry={restore} />
         ) : (
-          <div className="workspace" id="workspace">
+          <div className={`workspace ${image ? 'has-image' : ''}`} id="workspace">
             <aside className="rail">
               <section className="panel" id="input" aria-labelledby="input-heading">
                 <SectionHead
@@ -508,17 +508,17 @@ function App() {
                   />
                 ) : (
                   <>
-                    <div className="image-preview">
-                      <CornerCanvas src={image.src} width={image.width} height={image.height} />
-                    </div>
-                    <div className="image-meta">
-                      <div>
-                        <strong>{image.filename}</strong>
+                    <div className="image-summary">
+                      <div className="image-thumb">
+                        <CornerCanvas src={image.src} width={image.width} height={image.height} />
+                      </div>
+                      <div className="image-summary-copy">
+                        <strong title={image.filename}>{image.filename}</strong>
                         <span>
                           {image.width} × {image.height} px · {STRINGS.image.processed}
                         </span>
+                        <span className="badge">{STRINGS.image.saved}</span>
                       </div>
-                      <span className="badge">{STRINGS.image.saved}</span>
                     </div>
                     <div className="image-actions">
                       <button

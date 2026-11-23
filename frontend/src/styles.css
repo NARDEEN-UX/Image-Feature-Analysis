@@ -3329,15 +3329,21 @@ main {
 /* ---------- Workspace and panels ---------- */
 
 .workspace {
-  grid-template-columns: 340px minmax(0, 1fr);
+  grid-template-columns: clamp(320px, 30vw, 400px) minmax(0, 1fr);
   gap: 24px;
   padding: 0;
 }
 
 .rail {
-  position: static;
-  max-height: none;
-  overflow: visible;
+  position: sticky;
+  top: 80px;
+  max-height: calc(100dvh - 96px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule-strong) transparent;
+  scrollbar-gutter: stable;
+  padding-right: 4px;
   gap: 16px;
 }
 
@@ -3814,6 +3820,449 @@ input[type="range"]::-moz-range-thumb {
   background: var(--accent);
 }
 
+/* ---------- Compact workspace ---------- */
+
+.image-summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.image-thumb {
+  flex: none;
+  width: 80px;
+  height: 80px;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--paper-3);
+}
+
+.image-thumb .corner-image {
+  width: 80px;
+  height: 80px;
+}
+
+.image-summary-copy {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.image-summary-copy strong {
+  overflow: hidden;
+  font-size: 0.8rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.image-summary-copy > span:not(.badge) {
+  font-size: 0.66rem;
+  color: var(--ink-2);
+}
+
+.image-summary-copy .badge {
+  justify-self: start;
+  padding: 2px 6px;
+  font-size: 0.55rem;
+}
+
+.parameter-panel .param-presets {
+  gap: 4px;
+  margin-bottom: 10px;
+}
+
+.parameter-panel .preset-btn {
+  padding: 4px 9px;
+  font-size: 0.62rem;
+}
+
+.parameter-panel .param-group {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: row dense;
+  gap: 8px 10px;
+}
+
+.parameter-panel .param-group .param-row,
+.parameter-panel .param-group:last-child .param-row:last-child {
+  padding: 7px 9px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--paper);
+}
+
+.parameter-panel .param-group .param-row:hover {
+  border-color: var(--rule-strong);
+}
+
+.parameter-panel .param-group .param-row:focus-within {
+  border-color: var(--accent);
+}
+
+.parameter-panel .param-group > .param-row:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.parameter-panel .param-row.is-wide {
+  grid-column: 1 / -1;
+}
+
+.parameter-panel .param-head {
+  margin-bottom: 3px;
+  gap: 6px;
+}
+
+.parameter-panel .param-label-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 4px;
+}
+
+.parameter-panel .param-label {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-size: 0.7rem;
+  line-height: 1.15;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+.parameter-panel .param-value {
+  gap: 2px;
+}
+
+.parameter-panel .param-input {
+  width: 52px;
+  padding: 2px 4px;
+  font-size: 0.7rem;
+}
+
+.parameter-panel .param-reset {
+  width: 20px;
+  height: 20px;
+}
+
+.parameter-panel .param-range {
+  margin-top: 1px;
+  font-size: 0.55rem;
+}
+
+.parameter-panel input[type="range"] {
+  height: 18px;
+}
+
+.parameter-panel .param-divider {
+  margin: 10px 0 2px;
+  font-size: 0.6rem;
+}
+
+.parameter-panel .param-row > .segmented,
+.parameter-panel .param-group .segmented {
+  margin-top: 2px;
+}
+
+.parameter-panel .live-row {
+  margin-top: 10px;
+  padding-top: 10px;
+}
+
+.parameter-panel .reset-all {
+  margin-top: 10px;
+}
+
+.parameter-panel .param-hint {
+  margin: 0 0 8px;
+  font-size: 0.62rem;
+}
+
+.parameter-panel .param-row .check-row {
+  font-size: 0.62rem;
+}
+
+.recent h3 {
+  margin-bottom: 6px;
+}
+
+.recent-list {
+  gap: 6px;
+  padding-bottom: 2px;
+}
+
+.recent-item {
+  flex-basis: 64px;
+}
+
+.sift-slots {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sift-arrow {
+  display: none;
+}
+
+.sift-slot {
+  gap: 6px;
+  padding: 8px;
+}
+
+.sift-slot-preview {
+  gap: 4px;
+}
+
+.sift-slot-preview img,
+.sift-slot-empty {
+  height: 80px;
+}
+
+.sift-slot-preview span {
+  font-size: 0.64rem;
+}
+
+.sift-slot-actions {
+  gap: 4px;
+}
+
+.sift-slot-actions select {
+  padding: 5px 6px;
+  font-size: 0.68rem;
+}
+
+.sift-slot-actions .btn {
+  padding: 5px 6px;
+  font-size: 0.66rem;
+}
+
+.sift-parameter-panel .segmented button {
+  padding: 6px 8px;
+  font-size: 0.66rem;
+}
+
+.sift-parameter-panel .param-row {
+  padding: 7px 9px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--paper);
+}
+
+/* ---------- Parameter dock (width-adaptive tabs) ---------- */
+
+.parameter-panel {
+  container-type: inline-size;
+}
+
+/* Default: horizontal segmented strip above the controls. The side rail
+   only appears when the panel is wide enough to keep the controls usable
+   (see the 430px query below). */
+.param-dock {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  align-items: start;
+}
+
+.param-tablist {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 3px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--paper-2);
+}
+
+.param-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 32px;
+  padding: 7px 6px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0;
+  text-align: center;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.param-tab:hover {
+  background: rgba(255, 255, 255, 0.65);
+  color: var(--ink);
+}
+
+.param-tab.is-active {
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(17, 19, 21, 0.08), 0 4px 12px rgba(17, 19, 21, 0.06);
+}
+
+.param-tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.param-tabpanel {
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.parameter-panel .param-tabpanel .param-group {
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-flow: row;
+  align-items: start;
+  gap: 8px;
+}
+
+.parameter-panel .param-tabpanel .param-group > .param-row:last-child:nth-child(odd),
+.parameter-panel .param-tabpanel .param-row.is-wide {
+  grid-column: auto;
+}
+
+.parameter-panel .param-tabpanel .param-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.parameter-panel .param-tabpanel .param-label-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.parameter-panel .param-tabpanel .param-label {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-size: 0.72rem;
+  line-height: 1.25;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+.parameter-panel .param-tabpanel .param-badge {
+  flex: none;
+  padding: 1px 4px;
+  font-size: 0.52rem;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.parameter-panel .param-tabpanel .param-value {
+  justify-content: flex-end;
+  gap: 3px;
+}
+
+.parameter-panel .param-tabpanel .param-input {
+  width: 62px;
+  padding: 2px 5px;
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.parameter-panel .param-tabpanel .param-toggle {
+  margin: 0 0 5px;
+}
+
+.parameter-panel .param-tabpanel .param-toggle .check-row {
+  font-size: 0.66rem;
+}
+
+.parameter-panel .param-tabpanel .param-reset {
+  width: 20px;
+  height: 20px;
+}
+
+.parameter-panel .param-tabpanel .param-range {
+  margin-top: 2px;
+  font-size: 0.6rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.parameter-panel .param-tabpanel .param-divider {
+  margin: 10px 0 6px;
+}
+
+.parameter-panel .param-tabpanel .param-hint {
+  font-size: 0.66rem;
+}
+
+.parameter-panel .param-tabpanel .segmented {
+  display: flex;
+  flex-wrap: nowrap;
+}
+
+.parameter-panel .param-tabpanel .segmented button {
+  flex: 1 1 0;
+  justify-content: center;
+  padding: 6px 6px;
+  font-size: 0.64rem;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.parameter-panel .live-row {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+
+.parameter-panel .live-row .switch {
+  flex: 1 1 150px;
+  min-width: 0;
+}
+
+.parameter-panel .live-row .run-btn {
+  margin-left: auto;
+}
+
+.parameter-panel .switch-copy small {
+  line-height: 1.35;
+}
+
+/* Wide panels: compact vertical side rail. The 430px floor keeps at least
+   ~340px for the controls after the rail takes its share. */
+@container (min-width: 430px) {
+  .param-dock {
+    grid-template-columns: clamp(76px, 22%, 96px) minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .param-tablist {
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    align-self: start;
+    height: fit-content;
+  }
+
+  .param-tab {
+    justify-content: flex-start;
+    padding: 7px 9px;
+    text-align: left;
+  }
+}
+
+/* Two control columns only when the control strip itself can hold them. */
+@container (min-width: 520px) {
+  .parameter-panel .param-tabpanel .param-group {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .parameter-panel .param-tabpanel .param-row.is-wide {
+    grid-column: 1 / -1;
+  }
+}
+
 /* ---------- Responsive ---------- */
 
 @media (max-width: 900px) {
@@ -3868,8 +4317,11 @@ input[type="range"]::-moz-range-thumb {
     width: min(100% - 40px, 1320px);
   }
   .workspace {
-    grid-template-columns: 320px minmax(0, 1fr);
+    grid-template-columns: clamp(300px, 31vw, 340px) minmax(0, 1fr);
     gap: 28px;
+  }
+  .sift-slots {
+    grid-template-columns: minmax(0, 1fr);
   }
   .stat-strip {
     grid-template-columns: repeat(2, 1fr);
@@ -3900,6 +4352,34 @@ input[type="range"]::-moz-range-thumb {
   .recent {
     grid-column: 1 / -1;
   }
+
+  .workspace.has-image,
+  .workspace.has-pair {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+  }
+  .workspace.has-image > .rail,
+  .workspace.has-pair > .rail {
+    display: contents;
+  }
+  .workspace.has-image > .rail > .panel:first-child,
+  .workspace.has-pair > .rail > .panel:first-child {
+    order: 1;
+  }
+  .workspace.has-image > .output,
+  .workspace.has-pair > .output {
+    order: 2;
+  }
+  .workspace.has-image > .rail > .panel:nth-child(2),
+  .workspace.has-pair > .rail > .panel:nth-child(2) {
+    order: 3;
+  }
+  .workspace.has-image > .rail > .recent {
+    order: 4;
+  }
+
   .method-grid,
   .method-cards,
   .diff-grid {

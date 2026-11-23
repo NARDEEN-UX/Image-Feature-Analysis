@@ -15,11 +15,12 @@ export function ParamSlider({
   idPrefix = 'param',
   disabled = false,
   toggle = null,
+  wide = false,
 }) {
   const inputId = `${idPrefix}-${param.key}`
 
   return (
-    <div className={`param-row ${disabled ? 'is-disabled' : ''}`.trim()}>
+    <div className={`param-row ${disabled ? 'is-disabled' : ''} ${wide ? 'is-wide' : ''}`.trim()}>
       <div className="param-head">
         <span className="param-label-wrap">
           {disabled ? (
@@ -28,7 +29,7 @@ export function ParamSlider({
               {param.badge && <span className="param-badge">{param.badge}</span>}
             </span>
           ) : (
-            <label className="param-label" htmlFor={inputId}>
+            <label className="param-label" htmlFor={inputId} title={param.label}>
               {param.label}
               {param.badge && <span className="param-badge">{param.badge}</span>}
             </label>
@@ -37,7 +38,6 @@ export function ParamSlider({
         </span>
 
         <div className="param-value">
-          {toggle}
           {!disabled && (
             <>
               <input
@@ -67,6 +67,8 @@ export function ParamSlider({
           )}
         </div>
       </div>
+
+      {toggle && <div className="param-toggle">{toggle}</div>}
 
       {!disabled && (
         <>
