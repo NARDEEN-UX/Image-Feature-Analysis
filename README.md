@@ -8,19 +8,19 @@
 
 <br>
 
-![Python](https://img.shields.io/badge/Python-3.10%2B-1e1c18?style=flat-square&logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-0.115-7b2d26?style=flat-square&logo=fastapi&logoColor=white)
-![React](https://img.shields.io/badge/React-19-2f5d62?style=flat-square&logo=react&logoColor=white)
-![NumPy](https://img.shields.io/badge/NumPy-2.x-4b5e8c?style=flat-square&logo=numpy&logoColor=white)
-![OpenCV](https://img.shields.io/badge/OpenCV-4.11-b23a2e?style=flat-square&logo=opencv&logoColor=white)
-![Vite](https://img.shields.io/badge/Vite-6-7b2d26?style=flat-square&logo=vite&logoColor=white)
-![License](https://img.shields.io/badge/License-MIT-1e1c18?style=flat-square)
+![Python](https://img.shields.io/badge/Python-3.10%2B-111315?style=flat-square&logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.115-0b7e8c?style=flat-square&logo=fastapi&logoColor=white)
+![React](https://img.shields.io/badge/React-19-4a5864?style=flat-square&logo=react&logoColor=white)
+![NumPy](https://img.shields.io/badge/NumPy-2.x-2f3942?style=flat-square&logo=numpy&logoColor=white)
+![OpenCV](https://img.shields.io/badge/OpenCV-4.11-d9701f?style=flat-square&logo=opencv&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-6-0b7e8c?style=flat-square&logo=vite&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-111315?style=flat-square)
 
 <br>
 
 ![Image Feature Analysis home screen](docs/screenshots/01-hero.png)
 
-<sub>Home screen: upload an image, try a generated sample, or open the workspace.</sub>
+<sub>Home: upload an image, try a generated sample, or open the workspace.</sub>
 
 </div>
 
@@ -68,7 +68,9 @@ The interface is built for inspection rather than presentation. Every detector, 
 - **Quantitative summaries.** Corner counts, call time, NMS time, total time, speed-up, overlap, candidate-to-inlier ratios, and median residuals.
 - **Three comparison views.** Side-by-side grid, all-method overlay, and a scratch-versus-OpenCV diff.
 - **Persistent workspace.** Images live on the server; the selected image and per-image parameters survive a refresh through local storage.
-- **Editorial interface.** Paper, ink, hairline rules, serif headings, and tabular data instead of dashboard chrome.
+- **Compact, adaptive controls.** Corner controls split into **Basic** and **Advanced**; SIFT controls split into **Detection**, **Filtering**, and **Matching**. The tab strip is a horizontal segmented control in the sidebar and becomes a compact side rail when the panel is wide enough, so the controls keep their width instead of shrinking.
+- **Studio interface.** A soft-grey canvas, white rounded cards, Manrope type, and teal/orange accents instead of dashboard chrome.
+- **Numbered workflow.** Input, Parameters, and Results are numbered sections, so every tab keeps the same rhythm.
 - **Accessible by default.** Keyboard flow, a focus trap in the zoom modal, `aria-live` notifications, and reduced-motion support.
 
 ---
@@ -77,63 +79,68 @@ The interface is built for inspection rather than presentation. Every detector, 
 
 <table>
   <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="docs/screenshots/02-upload.png" alt="Input panel with a grayscale Taj Mahal image" width="92%">
+    <td width="30%" align="center" valign="top">
+      <img src="docs/screenshots/02-rail.png" alt="Input image and parameter panels" width="100%">
       <br>
-      <sub><b>Input.</b> Upload, paste, or reuse a saved image. The server stores a 600 px grayscale PNG.</sub>
+      <sub><b>Input and parameters.</b> Section 01 stores a 564 × 564 px grayscale copy; section 02 groups presets and the six corner controls into **Basic** and **Advanced** tabs, with a live-update switch.</sub>
     </td>
-    <td width="50%" align="center" valign="top">
-      <img src="docs/screenshots/03-parameters.png" alt="Corner parameter presets and controls" width="92%">
+    <td width="70%" align="center" valign="top">
+      <img src="docs/screenshots/03-results.png" alt="Four corner detector cards and comparison summary" width="100%">
       <br>
-      <sub><b>Controls.</b> Presets, six corner parameters, and a live-update switch.</sub>
+      <sub><b>Four detectors, one image.</b> 46, 51, 56, and 56 corners, each with its own timing, plus a comparison table and a best speed-up of ×28.5.</sub>
     </td>
   </tr>
 </table>
 
 <p align="center">
-  <img src="docs/screenshots/04-results.png" alt="Four corner detector results on the Taj Mahal" width="86%">
+  <img src="docs/screenshots/04-overlay.png" alt="Overlay of all four corner detectors" width="62%">
 </p>
-<p align="center"><sub><b>Four detectors, one image.</b> Scratch Harris vs. OpenCV Harris and scratch Shi-Tomasi vs. OpenCV goodFeaturesToTrack, with counts, timings, and overlap.</sub></p>
+<p align="center"><sub><b>Overlay.</b> 46, 51, 56, and 56 corners on one canvas, with per-method toggles and dot opacity at 90%.</sub></p>
+
+<p align="center">
+  <img src="docs/screenshots/05-diff.png" alt="Scratch versus OpenCV diff view" width="84%">
+</p>
+<p align="center"><sub><b>Diff.</b> Shared versus implementation-only corners at a 4 px radius: Harris 46 / 0 / 5, Shi-Tomasi 55 / 1 / 1.</sub></p>
+
+<p align="center">
+  <img src="docs/screenshots/06-timing.png" alt="Logarithmic execution-time comparison" width="74%">
+</p>
+<p align="center"><sub><b>Execution time.</b> Log scale, structure tensor reused: 109 ms scratch Harris, 22.3 ms OpenCV Harris, 132 ms scratch Shi-Tomasi, 4.64 ms OpenCV GFT.</sub></p>
 
 <table>
   <tr>
     <td width="50%" align="center" valign="top">
-      <img src="docs/screenshots/06-overlay.png" alt="Overlay of all four corner detectors" width="92%">
+      <img src="docs/screenshots/07-sift-keypoints.png" alt="SIFT keypoints with scale circles and orientations" width="100%">
       <br>
-      <sub><b>Overlay.</b> Toggle methods, adjust dot opacity, and read the colour legend.</sub>
+      <sub><b>Keypoints.</b> 190 and 240 keypoints with scale circles and orientations, plus the stage-by-stage matching summary.</sub>
     </td>
     <td width="50%" align="center" valign="top">
-      <img src="docs/screenshots/07-diff.png" alt="Scratch versus OpenCV diff view" width="92%">
+      <img src="docs/screenshots/08-sift-matches.png" alt="SIFT matches coloured by RANSAC inlier status" width="100%">
       <br>
-      <sub><b>Diff.</b> Shared corners versus implementation-only detections at a 4 px matching radius.</sub>
+      <sub><b>Inliers.</b> 68 ratio-test matches → 31 fundamental-RANSAC inliers (46%), median ratio 0.67, median error 0.4 px.</sub>
     </td>
   </tr>
 </table>
 
 <p align="center">
-  <img src="docs/screenshots/08-sift-keypoints.png" alt="SIFT keypoints with scale circles and orientations" width="86%">
+  <img src="docs/screenshots/09-sift-homography.png" alt="Planar SIFT matching with homography RANSAC" width="80%">
 </p>
-<p align="center"><sub><b>SIFT keypoints.</b> Scale circles and dominant orientations on two views of the same object.</sub></p>
-
-<table>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="docs/screenshots/09-sift-matches-fundamental.png" alt="SIFT matching with NCC and fundamental RANSAC" width="92%">
-      <br>
-      <sub><b>Fundamental RANSAC.</b> Matching across pose and illumination changes with NCC descriptors.</sub>
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="docs/screenshots/10-sift-matches-homography.png" alt="SIFT planar matching with SSD and homography RANSAC" width="92%">
-      <br>
-      <sub><b>Homography RANSAC.</b> Planar object matching under clutter, occlusion, scale, and rotation.</sub>
-    </td>
-  </tr>
-</table>
+<p align="center"><sub><b>Planar matching.</b> 64 matches → 25 homography inliers (39%) across clutter, occlusion, scale, and rotation.</sub></p>
 
 <p align="center">
-  <img src="docs/screenshots/12-mobile.png" alt="Single-column mobile layout" width="38%">
+  <img src="docs/screenshots/10-zoom.png" alt="Zoom modal showing scratch Harris corners" width="68%">
 </p>
-<p align="center"><sub><b>Responsive layout.</b> The workspace collapses to a single column at mobile width.</sub></p>
+<p align="center"><sub><b>Larger view.</b> The zoom modal keeps the card's corners and count (46) in focus, with a focus-trapped close button.</sub></p>
+
+<p align="center">
+  <img src="docs/screenshots/11-guide.png" alt="Guide tab with reference accordions" width="74%">
+</p>
+<p align="center"><sub><b>Guides.</b> The Guide tab keeps explanations in accordion cards: corner parameters, SIFT parameters, and how it works.</sub></p>
+
+<p align="center">
+  <img src="docs/screenshots/12-mobile.png" alt="Single-column mobile layout" width="32%">
+</p>
+<p align="center"><sub><b>Responsive layout.</b> At mobile width the workspace becomes a single column with full-width cards.</sub></p>
 
 ---
 
@@ -209,7 +216,7 @@ Detection is cached per image and detection settings, so changing only the match
 | Layer | Choice | Why |
 |---|---|---|
 | Frontend | React 19 + Vite 6 | Fast iteration, a component model, and no UI-framework overhead |
-| Styling | Plain CSS with design tokens | The editorial look without a utility framework or extra dependencies |
+| Styling | Plain CSS with design tokens | A small, dependency-free system for the card-based layout |
 | Data | Custom hooks + `fetch` | A small surface area; no state library needed |
 | Backend | FastAPI 0.115 | Threadpool offload, automatic validation, and OpenAPI docs |
 | Vision | NumPy 2 + OpenCV 4.11 | Transparent scratch implementations and optimised baselines |
@@ -237,12 +244,19 @@ Image-Feature-Analysis/
 │   └── src/
 │       ├── App.jsx             Application composition and state
 │       ├── api.js              API client
-│       ├── styles.css          Editorial design system
+│       ├── styles.css          Design tokens and component styles
 │       ├── components/
-│       │   ├── SiftCanvas.jsx          Keypoint and match drawing
+│       │   ├── Landing.jsx             Home hero and workflow steps
+│       │   ├── ParameterPanel.jsx      Presets and corner controls
+│       │   ├── ParamTabs.jsx           Width-adaptive parameter tab strip
+│       │   ├── ParamSlider.jsx         One label, value, and slider row
+│       │   ├── InfoTip.jsx             Inline parameter help
+│       │   ├── ResultsToolbar.jsx      Grid, overlay, diff, export
+│       │   ├── ComparisonSummary.jsx   Counts, timings, overlap table
 │       │   ├── SiftWorkspace.jsx       SIFT state, views, legends
 │       │   ├── SiftParameterPanel.jsx  Filter mode and SIFT controls
-│       │   └── SiftColorLegend.jsx     Gradient and swatch legends
+│       │   ├── SiftCanvas.jsx          Keypoint and match drawing
+│       │   └── GuideTab.jsx            Accordion reference cards
 │       ├── constants/strings.js
 │       ├── hooks/              Persistence, corner detection, SIFT, toasts
 │       └── utils/              Corner matching, formatting, SIFT colours
@@ -304,6 +318,8 @@ Open <http://localhost:5173>. Vite proxies `/api` to `http://localhost:8000`.
 
 Click **Try a sample** to generate a small test image with clear corners, or upload a PNG, JPG, or WebP file (10 MB or smaller). Corner detection starts automatically.
 
+For a clean demonstration, upload `images/corners.jpg` — a synthetic box pattern whose corners are unambiguous and easy to compare across the four detectors.
+
 For SIFT, upload a second image or reuse a saved one, then choose the pair in the **SIFT** tab.
 
 ### Production build
@@ -319,42 +335,39 @@ The static build is written to `frontend/dist/`. Serve it behind a reverse proxy
 
 ## Using the app
 
-The interface has four tabs: **Home**, **Corners**, **SIFT**, and **Guide**.
+The interface has four tabs: **Home**, **Corners**, **SIFT**, and **Guide**. The header keeps an **API docs** shortcut on the right.
 
 ### Home
 
-Start here. **Upload** opens a file picker, **Try a sample** generates a synthetic image with strong corners, and **Open the workspace** jumps to the Corners tab.
+The landing page states the premise — *See what your image is made of.* — and offers three ways in: **Upload an image**, **Try a sample**, and **Open the workspace**. A second row explains the workflow as three numbered steps: **Upload**, **Tune**, **Compare**.
 
 ### Corners
 
-1. If no image is loaded, drag one onto the dropzone, click to browse, or paste from the clipboard.
-2. Choose a preset or move the six controls.
+1. **01 Input image** accepts a drop, a file picker, or a clipboard paste. Once an image is stored, **Replace image** and **Remove image** take over the dropzone and the card reports its filename, dimensions, and *processed grayscale* status.
+2. **02 Parameters** opens with the **Default**, **Sensitive**, **Strict**, and **Fast** presets. The **Basic** tab holds **Block size**, **Threshold**, **NMS window**, and **Max corners** (with a **No limit** checkbox); the **Advanced** tab holds **Sobel kernel** and **Harris k**. The tab strip is horizontal in the sidebar and switches to a compact side rail on wide panels.
 3. Keep **Live update** on for automatic runs, or turn it off and click **Run detection** when several changes are ready.
-4. Switch between **Grid**, **Overlay**, and **Diff**.
-5. Read the **Summary** table and the timing chart.
-6. Use the zoom button on a card for a larger view, or export the current results as JSON.
-
-Recent uploads appear below the parameter panel; select one to restore it, or delete it from the list.
-
-The corner presets are **Default**, **Sensitive**, **Strict**, and **Fast**.
+4. **03 Results** switches between **Grid**, **Overlay**, and **Diff**. Each card exposes a **Download PNG** action and an eye button for the larger view, and **Export JSON** downloads the full response.
+5. Read the **Comparison summary** stat strip and table, then the **Execution time comparison** chart. **View as table** expands the chart values.
+6. Recent uploads appear below the parameter panel; select one to restore it, or remove it from the list.
 
 ### SIFT
 
-1. Choose **Image A** and **Image B**, upload either slot, or reuse the current corner image.
-2. Choose the keypoint filter:
+1. Choose **Image A** and **Image B** from saved images, upload either slot, or reuse the current corner image. **Clear** empties a slot.
+2. **Detection** holds the scale-space controls (**Blur kernel**, **Scales per octave**, **Octaves**, **Initial sigma**), **Contrast threshold**, **Edge threshold**, and **Upsample 2×**.
+3. **Filtering** holds the keypoint filter:
    - **Top-N** keeps a fixed budget of the strongest responses.
    - **Threshold + NMS** keeps everything above the contrast threshold, then suppresses neighbours inside the suppression radius.
-3. Choose the descriptor matcher: **SSD** or **NCC**.
-4. Choose the geometric model: **None**, **Homography**, or **Fundamental**.
+   Then set **Max keypoints** or **Suppression radius**, matching the chosen filter.
+4. **Matching** holds the **Ratio threshold**, the **Matcher** (**SSD** or **NCC**), and the **Geometric model** (**None**, **H** for homography, or **F** for fundamental) with its RANSAC threshold and minimum inliers.
 5. Inspect the **Keypoints** and **Matches** views.
-6. Colour the drawing, cap the number of match lines, and read the legend and caption.
-7. Export the full response as JSON.
+6. Colour the drawing — **Uniform**, **Response**, **Scale**, or **Orientation** for keypoints; **Inliers**, **Quality**, **Error**, or **Distinct** for matches — cap the number of match lines, toggle **Show outliers**, and read the legend and caption.
+7. Read the **Matching summary** table for detection, matching, and RANSAC timings, then **Export matches** as JSON.
 
 The SIFT presets are **Default**, **Balanced**, **Fast**, and **Detailed**. **Fast** is the best starting point on a laptop.
 
 ### Guide
 
-The **Guide** tab explains the corner and SIFT parameters, the two keypoint filters, the colour encodings, and a short tuning recipe.
+The **Guide** tab is a reference page titled **Guides** with the subtitle *Short explanations, kept out of the way.* Three accordion cards hold the **Corner parameters**, the **SIFT parameter guide**, and **How it works** — the response formulas, the four detector definitions, and the seven SIFT stages.
 
 ---
 
@@ -531,7 +544,7 @@ Response (abridged):
 
 `kernel_size` must be one of 3, 5, 7, 9, 11, 13, or 15. `keypoint_filter` is `top_n` or `threshold_suppression`; `max_keypoints` is used only by Top-N and `suppression_radius` only by Threshold + NMS. `matcher` is `ssd` or `ncc`; `ransac_method` is `none`, `homography`, or `fundamental`.
 
-Pydantic also enforces `s` 1–8, `initial_sigma` 0.5–5.0, `num_octaves` 1–6, `contrast_threshold` 0.001–0.2, `edge_threshold` 3–20, `max_keypoints` 1–1000, `suppression_radius` 1–50, `ratio_threshold` 0.5–1.0, `ransac_threshold` 0.5–20, and `min_inliers` 4–100.
+Pydantic also enforces `s` 1–8, `initial_sigma` 0.5–5.0, `num_octaves` 1–6, `contrast_threshold` 0.001–0.2, `edge_threshold` 3–20, `max_keypoints` 1–1000, `suppression_radius` 1–50, `ratio_threshold` 0.5–1.0, `ransac_threshold` 0.5–20, and `min_inliers` 4–100. The UI uses a slightly narrower `initial_sigma` range (0.5–3.0) and a 20–1000 floor for `max_keypoints`; both stay inside the API bounds.
 
 Each match reports its Lowe `ratio`, descriptor `distance`, and geometric `error` in pixels. `error` is `null` when RANSAC is off.
 
@@ -574,7 +587,7 @@ Each match reports its Lowe `ratio`, descriptor `distance`, and geometric `error
 | Suppression radius | 1–50 px | 5 | Threshold + NMS only |
 | Ratio threshold | 0.5–1.0 | 0.8 | Lowe ratio test; lower is stricter |
 | Matcher | SSD / NCC | SSD | NCC is less sensitive to brightness and contrast |
-| Geometric model | None / H / F | Fundamental | Fundamental needs at least eight matches |
+| Geometric model | None / H / F | Fundamental | H = homography; F = fundamental matrix. Fundamental needs at least eight matches |
 | RANSAC threshold | 0.5–20 px | 4.0 | Reprojection tolerance |
 | Min inliers | 4–100 | 8 | Model acceptance floor |
 | Upsample 2× | on / off | off | Doubles the first octave; better for tiny features, roughly 4× slower |
@@ -616,7 +629,7 @@ Each match reports its Lowe `ratio`, descriptor `distance`, and geometric `error
 | Symptom | Likely cause | Fix |
 |---|---|---|
 | `Can't reach the server` | Backend is not running | Start Uvicorn on port 8000, then click **Retry** |
-| CORS error | Frontend is not on port 5173 | Use <http://localhost:5173> |
+| CORS error | Frontend is not on the port Vite printed | Open the URL printed by `npm run dev` |
 | Upload rejected | File is over 10 MB | Downscale first, or raise the limit in `main.py` |
 | Previous image missing | Storage was cleared | Upload again; the app clears the stale selection |
 | Detection feels slow | Large block/Sobel on a large image | Use a preset with smaller windows, or turn off live update |
@@ -633,7 +646,7 @@ Each match reports its Lowe `ratio`, descriptor `distance`, and geometric `error
 
 - **Source notebooks:** [`notebooks/Harris_and_lambda.ipynb`](notebooks/Harris_and_lambda.ipynb) and [`notebooks/Scale_Invariant_Feature_Transform(SIFT).ipynb`](<notebooks/Scale_Invariant_Feature_Transform(SIFT).ipynb>). The detector definitions, SIFT pipeline, parameter guides, and comparison structure originate there.
 - **Libraries:** NumPy, OpenCV, FastAPI, Pydantic, React, and Vite.
-- **Interface:** an editorial academic design system built with CSS custom properties.
+- **Interface:** a soft-grey studio design system built with CSS custom properties and Manrope.
 - **Context:** a Computer Vision course project.
 - **Project status:** [`PROGRESS.md`](PROGRESS.md) tracks implemented features and verification checks.
 

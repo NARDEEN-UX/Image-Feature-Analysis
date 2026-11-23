@@ -1,6 +1,6 @@
 # Project Progress
 
-_Last updated: 2026-11-22_
+_Last updated: 2026-11-23_
 
 This checklist tracks the current state of the Image Feature Analysis project. It covers the corner-detection study, the SIFT study, the interface, verification, documentation, and the remaining submission work.
 
@@ -42,11 +42,14 @@ This checklist tracks the current state of the Image Feature Analysis project. I
 
 ### Interface and accessibility
 
-- [x] Rebuild the interface with the editorial academic design system (paper, ink, hairline rules, serif display type).
-- [x] Add masthead, section heads, step flow, recent images, toasts, footer, and error states.
+- [x] Rebuild the interface with the studio design system (soft-grey canvas, white rounded cards, Manrope type, teal and orange accents).
+- [x] Add a landing page, numbered sections, step flow, recent images, toasts, footer, and error states.
 - [x] Add responsive layouts for desktop, tablet, and mobile.
+- [x] Group corner and SIFT controls into width-adaptive tabs — a horizontal strip in the sidebar, a compact side rail only when the panel has room — so the image view stays in reach.
+- [x] Add keyboard support for the parameter tabs and align labels, values, and toggles on a shared grid.
+- [x] Fix compact parameter rows: info icons stay attached to their labels, badges and values never wrap, and the two-column grid waits until the tab panel is at least 520 px wide.
 - [x] Add keyboard focus styles, `aria-live` notifications, and reduced-motion support.
-- [x] Keep the SIFT section below the corner workspace with a header navigation link.
+- [x] Move Home, Corners, SIFT, and Guide into a single tabbed workspace.
 
 ### Verification and documentation
 
@@ -69,13 +72,14 @@ This checklist tracks the current state of the Image Feature Analysis project. I
 
 ### Required before submission
 
-- [ ] Replace the styled screenshot placeholders with real captures:
-  - [ ] Hero and masthead.
-  - [ ] Upload and parameter rail.
-  - [ ] Four corner result figures.
-  - [ ] Overlay or diff view.
-  - [ ] Mobile layout.
-  - [ ] SIFT keypoint and match view.
+- [x] Replace the styled screenshot placeholders with real captures:
+  - [x] Hero and masthead.
+  - [x] Upload and parameter rail.
+  - [x] Four corner result figures.
+  - [x] Overlay and diff views.
+  - [x] Mobile layout.
+  - [x] SIFT keypoint and match views.
+  - [x] Timing chart, zoom modal, and Guide tab.
 - [ ] Replace team, course, instructor, and institution placeholders in `README.md`, `frontend/src/constants/strings.js`, and `LICENSE`.
 - [ ] Do a final manual pass through both studies on the target machine and browser.
 - [x] Confirm the final commit is pushed and the working tree is clean.
